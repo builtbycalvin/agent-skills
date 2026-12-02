@@ -80,3 +80,14 @@ These are per-app choices, not global defaults or blockers for this reusable set
 The full review found that bundle input checks had lagged behind config checks. `scripts/asset-paths.mjs` now owns the shared local-state and credential-path policy. Both helpers reject sensitive files at every directory depth, including nested local configuration and App Store private-key files. The shared strict JSON parser now rejects malformed UTF-8 in manifests, snapshots, and configuration. New bundle regression tests cover both findings.
 
 The complete repository command `node --test skills/*/scripts/*.test.mjs` passed all 164 tests after these corrections. This includes 40 bundle tests, 21 asset config tests, and the existing release tests. The new GitHub Actions workflow runs the same command on Node 22 with read-only repository permissions and pinned official actions. Its provider result is separate from this local evidence.
+
+## Real device bezels
+
+A kardfolio 3.0.0 run on 2026-12-01 produced screenshots in a drawn frame, and the user rejected them. Real Apple bezels became the default. Before this change the bezel rule had one copy, in production.md, and no script. The bezels themselves sat in one repository's ignored folder, so no other repository could reuse them.
+
+`scripts/bezels.mjs` now owns bezel lookup: the machine-wide store `~/.local/share/app-store-assets/bezels/`, then installed Koubou frames, then a `missing` result that names the Apple download. It never downloads and never opens a disk image. `references/bezels.md` owns the store index, the license steps, the git rule, and the mask composition technique. No config field was added; templates name a device key.
+
+- `node --test skills/app-store-assets/scripts/bezels.test.mjs` passed all 12 tests. They run the CLI in temporary directories with fake PNG bytes and an explicit store and Koubou path.
+- On the authoring Mac the resolver found the four Apple bezels copied into the store (iPhone 18 Pro Max, iPad Pro (M5) 13-inch, iPhone Duo outer and inner) and reused Koubou 0.13.0 frames for iPhone 16 Pro Max and iPad Pro 13 M4. `iphone-18-pro` resolved as `missing` with `Bezel-iPhone-18.dmg`.
+- HEAD requests on 2026-12-01 confirmed the three recorded download URLs and sizes. No disk image was downloaded or opened for this change.
+- The flood-fill snippet in bezels.md was run on 2026-12-01 against decoded alpha of the four Apple files and Koubou's iPhone 16 Pro Max frames. Its bounding box gave 1320 x 2868, 2064 x 2752, 1398 x 2034, 2853 x 2007, and 2868 x 1320 for the Koubou landscape frame, with no fill leak. An earlier draft measured width along the centre row, which the independent reviewer showed stops at a landscape Dynamic Island (2717 instead of 2868).
