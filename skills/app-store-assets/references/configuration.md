@@ -47,6 +47,8 @@ Use either `releaseApp` or a standalone `identity` object, never both. Standalon
 
 `templates` maps any of `screenshots`, `appPreview`, `header`, and `search` to a repository-relative editable template file. Empty means undecided, not permission to invent branding. Missing optional asset kinds stay unchanged remotely. A universal template may serve header and search only after crop review. Template files own typography, spacing, backgrounds, frame strategy, localized copy slots, and animation parameters. Do not put those details in multiple config fields.
 
+Device bezels are not repository files. They live in the machine-wide store `~/.local/share/app-store-assets/bezels/`, shared by every repository, and `scripts/bezels.mjs` resolves them. The template source names each bezel by device key, posture, and orientation, for example `{ "device": "iphone-duo", "posture": "inner-open" }`. There is no config field for bezels, and no bezel path or bezel copy belongs under `.app-store-assets` or `assetRoot`. See [bezels.md](bezels.md) for the store index and commands.
+
 Create `.app-store-assets/.gitignore` with this whitelist:
 
 ```gitignore
@@ -111,7 +113,7 @@ Use `<assetRoot>/bundles/<bundle-key>/` for a reviewable local bundle. The key i
 
 The strict manifest accepts only these fields. Kinds are `screenshot`, `app-preview`, `header-image`, `header-video`, `search-image`, and `search-video`. `order` is a positive integer. Keys and kind/locale/group/order slots must be unique. Each asset requires at least one source file. The `group` uses the selected upload route's exact display or placement identifier. Do not equate `APP_IPHONE_61`, upload aliases, and Asset Library group strings without current evidence.
 
-`sourceFiles` includes every input that could change the output or its interpretation, including localized copy, template export, capture provenance, fixtures, and video timeline. Copy the necessary nonsecret inputs into the bundle instead of referencing external paths. Never copy credentials, private user data, signed upload URLs, or local config. This is a byte identity check, not proof that the declared inputs are complete or authentic.
+`sourceFiles` includes every input that could change the output or its interpretation, including localized copy, template export, capture provenance, fixtures, and video timeline. Copy the necessary nonsecret inputs into the bundle instead of referencing external paths. A device bezel is the exception, because its license forbids redistribution: record the resolver's output for it (device key, posture, orientation, colour, file name, `sha256`, and source) in a tracked provenance file and list that file instead. Never copy credentials, private user data, signed upload URLs, or local config. This is a byte identity check, not proof that the declared inputs are complete or authentic.
 
 The frozen bundle owns the approved input versions. A later edit to a repository template outside that bundle does not change the approved bundle. Incorporating that edit into the bundle, regenerating output, or changing a declared input requires new affected review. Never rebuild an approved export from an unrecorded newer template before upload.
 

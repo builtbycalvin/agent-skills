@@ -47,6 +47,8 @@ app-agnostic screenshots, app preview videos, product page headers, and search
 creative assets. It reuses installed ASC skills for capture, validation, upload,
 and placement mechanics. Portable asset policy stays separate from ignored
 machine bindings and run state. A local bundle helper detects changes after review.
+Device framing uses real Apple bezels from one machine-wide store, resolved by
+device key and never committed.
 
 The skill includes offline `init` and `doctor` commands for consistent repository
 setup and validation. Run them from the skill directory with `--repo` pointing to

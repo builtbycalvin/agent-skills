@@ -35,15 +35,15 @@ When header or search creative is selected, propose video first and a still imag
 A creative video is a brand piece, not a screen recording. Concept it before capturing:
 
 - Dramatize one idea the product actually does: a device unfolding, a status cycling, content lifting out of the screen. A plain recording of someone using the app reads as an app preview and belongs in that placement instead.
-- Build it from authentic captures composited in official device art. Animated transitions between real captures, such as a fold, are acceptable when they are not presented as filmed hardware. Never invent UI.
+- Build it from authentic captures composited in real device bezels from the bezel store. Animated transitions between real captures, such as a fold, are acceptable when they are not presented as filmed hardware. Never invent UI.
 - Design for silent, looping, centered viewing: no reliance on audio or long text, the focal point inside the template's safe area, and a final frame that matches the first.
 - Hold each state long enough to read, and keep motion eased and slow enough to follow.
 
-Use official device art when it exists. Apple publishes product bezels, including foldable postures, on [Apple Design Resources](https://developer.apple.com/design/resources/). Its license forbids redistributing them on their own, so keep bezel files in an ignored local path, commit only the composed outputs, and record where to fetch them. Downloading needs approval, and the disk image's license must be accepted by the user. Check Apple's [marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/) before using a bezel. Draw a neutral frame only when no official art exists, and say so.
+Real Apple device bezels are the default for every screenshot and creative video that shows a device. Apple publishes them, including foldable postures, on [Apple Design Resources](https://developer.apple.com/design/resources/). Read [bezels.md](bezels.md) before composing. Resolve each bezel by device key with `node scripts/bezels.mjs resolve`, which checks the machine-wide bezel store and then an installed Koubou package before it reports a download. Reuse before download. Downloading needs the user's approval, and the user accepts each disk image's license themselves. A drawn neutral frame is a fallback only when no official art exists or the user declines the download, and the handoff must say so.
 
 Prefer native, repository-visible template sources. Reuse approved design tokens and existing composition tools before adding tools. Use Apple's current template links from capabilities.md for header/search safe areas. Record the template URL, retrieval date, editable source revision, and licensed dependencies. Do not embed Apple template files into this skill without redistribution authority.
 
-A reusable template defines output variants, text slots, font rules, colors, screenshots/video insertion, safe-area guides, localized line fitting, and export settings. Keep app branding outside the reusable skill. Keep generated layers, licensed device art, and copies of fonts the app already ships out of git; the generator recreates them. Outputs that do not need a licensed input must still build without it, so missing device art disables only the assets that use it. Derive per-display layouts from one template when possible. Do not stretch a phone UI into an iPad or Duo UI.
+A reusable template defines output variants, text slots, font rules, colors, screenshots/video insertion, safe-area guides, localized line fitting, and export settings. Keep app branding outside the reusable skill. Keep generated layers, bezel files, bezel-only layers such as masks, and copies of fonts the app already ships out of git; the generator recreates them. Composed outputs may be committed. The template names a bezel by device key and never by a file path. Outputs that do not need a licensed input must still build without it, so a missing bezel disables only the assets that use it. Derive per-display layouts from one template when possible. Do not stretch a phone UI into an iPad or Duo UI.
 
 ## Capture authentic UI
 
@@ -62,7 +62,7 @@ For video, inspect current `simctl io` help or use authorized device recording. 
 
 ## Compose screenshots and videos
 
-Reuse `asc screenshots frame` when installed tooling supports the chosen layout. The current leaf pins Koubou. Do not follow its installation recipe automatically. If a tool or device frame is unavailable, use an existing renderer, unframed authentic captures, or a reviewed editable handoff. Report which production stage remains manual.
+Frame each capture in the real bezel that `scripts/bezels.mjs` resolves for its device, posture, and orientation. Compose with the technique in [bezels.md](bezels.md#compose-inside-the-bezel): find the bezel's transparent screen opening, flood-fill it into a mask, clip the capture with the mask, and draw the bezel on top. Use the repository's existing renderer for this. `asc screenshots frame` is acceptable when its installed Koubou frames include the exact device; the leaf pins Koubou, so do not follow its installation recipe automatically. When no bezel resolves and the user declines the download, fall back in this order and state which one applied: unframed authentic captures, a drawn neutral frame, or a reviewed editable handoff. Report which production stage remains manual.
 
 Choose crop, letterbox, or recapture deliberately. Preserve the UI aspect ratio and readable UI. Localized headlines must fit naturally, including longer translations and right-to-left text. A screenshot's text and an app's UI must use the selected locale or an explicitly approved fallback. Keep screenshot order intentional within each locale/device set.
 
@@ -87,7 +87,7 @@ Use current Apple specifications and discovered CLI data, not copied constants. 
 | All video files | Existing `ffprobe` JSON or the editor's media report for container, video codec/profile, dimensions, duration, fps, scan mode, audio tracks/codec/channels/sample rate, and byte size |
 | Video playback | Play the exported file, inspect poster timecode, audio and silent comprehension, loop seam for creative, text legibility, and real UI continuity |
 | Coverage | Matrix of app device support, display groups, orientations, locales, required minimums, optional variants, and permitted scaling/fallback |
-| Provenance and byte identity | Capture metadata, source/template revision, `bundle.mjs snapshot`, and successful verify before each remote stage |
+| Provenance and byte identity | Capture metadata, source/template revision, bezel provenance as defined in [bezels.md](bezels.md#keep-bezels-out-of-git), `bundle.mjs snapshot`, and successful verify before each remote stage |
 
 If `ffprobe` or a suitable inspector is missing, report video technical validation as incomplete. A desktop player alone does not prove codec or upload compatibility. Do not install it silently. Distinguish an sRGB export recommendation from a claimed Apple-wide hard requirement. Strip alpha into a new export with a deliberate background and review the result.
 

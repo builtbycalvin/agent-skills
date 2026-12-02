@@ -28,7 +28,8 @@ asc review --help
 
 | Operation | Verified path class | Limitation and fallback |
 | --- | --- | --- |
-| Simulator capture and framing | Local tooling through `asc-shots-pipeline` | Experimental capture. Requires the selected app and tools. Use supplied authentic captures when unavailable. |
+| Simulator capture | Local tooling through `asc-shots-pipeline` | Experimental capture. Requires the selected app and tools. Use supplied authentic captures when unavailable. |
+| Real device bezels | Local files through `scripts/bezels.mjs` | Checked 2026-12-01. Resolves the machine-wide store, then installed Koubou frames. Koubou 0.13.0 stops at iPhone 16 and iPad Pro M4. Newer devices need an Apple download that the user approves and whose license the user accepts. |
 | Screenshot sizes and local validation | Local CLI catalog and validation | Catalog can lag Apple. Resolve requirement conflicts before writing remote assets. |
 | Screenshot and app preview sets | Public API through `screenshots` and `video-previews` | Use exact localization IDs and display types. Replacement deletes existing media within the target set. Preview upload requires suitable existing media. |
 | Asset Library image/video upload and reads | Public API 4.5.1 core resources | Current CLI supports both. Confirm processing and matched specification. |
@@ -57,6 +58,7 @@ App Clip header images are a different resource from product page header creativ
 - [Discovering asset specifications](https://developer.apple.com/documentation/appstoreconnectapi/discovering-asset-specifications) is the public reference-data workflow.
 - [Placing assets](https://developer.apple.com/documentation/appstoreconnectapi/placing-assets-on-your-app-store-surfaces) documents localization-scoped placements and per-group limits.
 - [Apple asset design resources](https://developer.apple.com/app-store/asset-best-practices/) supplies downloadable universal and dedicated templates with safe-area guidance. Use these templates for crop review. Do not invent universal safe-area percentages.
+- [Apple Design Resources](https://developer.apple.com/design/resources/) publishes product bezels as disk images under `https://devimages-cdn.apple.com/design/resources/download/`. On 2026-12-01 these answered: `Bezel-iPhone-Duo.dmg` (452,785,429 bytes), `Bezel-iPhone-18.dmg` (144,149,642 bytes), and `Bezel-iPad-Pro-(M5).dmg` (6,787,021 bytes). Each image has its own license dialog, and the license forbids redistributing the bezels on their own. Recheck the page for newer devices; [bezels.md](bezels.md) owns the workflow.
 - [Apple's October 5, 2026 announcement](https://developer.apple.com/news/?id=ljpl7kyn) confirms the new placements and preview tool.
 - [ASC CLI Asset Library guide](https://github.com/rorkai/App-Store-Connect-CLI/blob/main/guides/asset-library.mdx) documents CLI mechanics and provider verification limits. Prefer the installed `asc-metadata-sync/references/asset-library.md` for recipes, then reconcile current help.
 

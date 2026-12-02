@@ -44,11 +44,14 @@ An exact imperative can authorize its stated effects without redundant confirmat
 
 Read [production.md](references/production.md) before generation for current Apple content rules, design guidance, capture, composition, technical validation, safe areas, and visual review. Load only the leaf skills needed for the selected task. For selected header and search creative, propose video first with a still fallback, and pass the creative video quality gate in production.md before export.
 
+Screenshots and creative videos that show a device use real Apple bezels by default. Read [bezels.md](references/bezels.md), then resolve each bezel with `node scripts/bezels.mjs resolve --device <key>` from this skill's directory. It reuses the machine-wide bezel store and installed Koubou frames before it reports a download. Ask the user once before downloading; the user accepts each disk image's license themselves. Never commit bezel files or bezel-only layers; composed outputs may be committed. A drawn frame is a stated fallback, and outputs that need no bezel still build without one.
+
 | Need | Reuse |
 | --- | --- |
 | Commands, auth, pagination, API schema, capability discovery | `asc-cli-usage` |
 | App, version, localization, and other resource IDs | `asc-id-resolver` |
-| Authentic simulator capture, framing, screenshot review and upload planning | `asc-shots-pipeline` |
+| Authentic simulator capture, screenshot review and upload planning | `asc-shots-pipeline` |
+| Real device bezels for framing | `scripts/bezels.mjs` and [bezels.md](references/bezels.md) |
 | Screenshot dimensions, alpha and color inspection, resizing and validation | `asc-screenshot-resize` |
 | Asset Library and creative placement mechanics | `asc-metadata-sync`, especially its `references/asset-library.md` |
 | Authorized local build or archive | `asc-xcode-build` |
