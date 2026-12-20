@@ -2,6 +2,29 @@
 
 Reusable coding-agent workflows by [Calvin](https://github.com/builtbycalvin).
 
+## Design Council
+
+[design-council](skills/design-council/SKILL.md) runs only when you ask.
+Use `$design-council` in Codex or `/design-council` in Claude Code.
+
+```text
+$design-council Review this checkout screen in chat. Keep the layout.
+$design-council Make the drawer follow my drag and settle smoothly.
+```
+
+It uses the smallest suitable skill available in your session. Optional
+providers include Impeccable for UI and visual reviews, Emil Kowalski’s
+skills for interactions and motion, and Intent for product strategy,
+journeys and information architecture. You can name a provider directly.
+If none fits, the agent explains the limitation and helps directly where
+your request allows.
+
+Install just Design Council. The providers are available separately.
+
+```sh
+npx skills@latest add builtbycalvin/agent-skills -g --skill design-council -a codex claude-code
+```
+
 ## Finish PR
 
 [finish-pr](skills/finish-pr/SKILL.md) takes the current change or a named PR
