@@ -24,13 +24,28 @@ existing automatic build, release, and deployment jobs triggered by the merge.
 Narrower instructions and repository protections still apply. Automatic skill
 selection does not add authority. A queued merge is not a completed merge.
 
+## What's New
+
+[whats-new](skills/whats-new/SKILL.md) checks actual Git diffs and platform availability
+before preparing localized web, iOS, Android, store and beta announcements.
+It preserves product-specific presentation and owns the iOS archive validator.
+Use `$whats-new` in Codex or `/whats-new` in Claude Code. Install both skills
+together for iOS so the validator can import the shared configuration parser.
+
+```sh
+npx skills add builtbycalvin/agent-skills -g --skill whats-new ios-release -a codex claude-code
+```
+
+Move project-specific instructions into `docs/whats-new.md` before retiring
+same-name local skills and their aliases. Keep existing archives in place.
+
 ## iOS Release
 
 [ios-release](skills/ios-release/SKILL.md) configures, inspects, prepares, and
 releases iOS apps through one entry point. It keeps portable policy in tracked
 `.ios-release/config.json`, keeps the ASC profile binding in ignored
-`.ios-release/local.json`, resolves the app and version, and maintains one
-reviewable release-note archive for App Store and optional TestFlight copy.
+`.ios-release/local.json`, resolves the app and version, and automatically uses
+`whats-new` for App Store and optional TestFlight copy.
 
 It never stores credentials or standing release authority. Exact release
 requests authorize their stated TestFlight or App Store lane. An explicit
@@ -69,7 +84,7 @@ fallbacks and does not claim that an upload proves storefront publication.
 from App Store Connect analytics. It turns the standard Discovery and Engagement
 and Downloads reports into funnel snapshots by source and territory, compares
 them with a volume floor and a significance test, and maps each weak stage to the
-listing fields that drive it. Proposals go to their owners: `ios-release` for
+listing fields that drive it. Proposals go to their owners: `whats-new` for
 release copy, `app-store-assets` for media, and the ASC skills for keywords and
 field writes.
 

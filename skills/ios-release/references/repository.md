@@ -31,7 +31,7 @@ If generation, archive, or export fails, restore the exact changed paths to `sou
 
 A wrapper that commits only the manifest while leaving canonical generated output dirty is not release-safe.
 
-When the lane reuses an existing build and changes no tracked state, use the synchronized `HEAD` as both `sourceCommit` and `releaseCommit`. Skip the release PR when there is no tracked change. Local-only lanes do not publish a release PR.
+When the lane reuses an existing build and changes no tracked state, use the synchronized `HEAD` only as the Git reconciliation baseline. Preserve the original verified build source and release commit for content and artifact checks. Skip the release PR when there is no tracked change. Local-only lanes do not publish a release PR.
 
 When resuming, recover the recorded `sourceCommit`, `releaseCommit`, release branch, and PR destination. If the commits differ, verify the release commit's parent, tree, and changed paths against the archive and allowlist. If the release has a committed note, preserve its original source commit and verify the committed note matches the archive. Read the exact remote build state and look up the existing release PR by head and destination. If it already merged, verify the merge and tree before checking for destination drift. Resume the unfinished step without repeating an observed upload or creating a duplicate PR.
 
