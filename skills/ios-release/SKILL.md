@@ -20,7 +20,8 @@ Choose the narrowest intent supported by the request.
 | configure, set up, initialize | Inspect and create or update release configuration. No release effect. |
 | refresh, maintain, doctor | Reconcile configuration with read-only evidence. No release effect. |
 | check, inspect, status, diagnose, ready | Read-only release inspection. |
-| draft or update release notes | Create or revise the local archive and requested canonical metadata. No ASC write. |
+| draft release notes | Return proposed copy only. No tracked changes or ASC write. |
+| update release notes | After approval, create or revise the local archive and requested canonical metadata. No ASC write. |
 | prepare, build, archive | Local version, build, archive, and export work stated by the request. No upload. |
 | upload | Prepare an exact artifact when needed, then upload it. Do not distribute or submit. |
 | release to internal TestFlight | Prepare and upload when needed, then distribute the exact build to the resolved internal group. |
