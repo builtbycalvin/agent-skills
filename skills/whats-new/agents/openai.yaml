@@ -1,0 +1,6 @@
+interface:
+  display_name: "What's New"
+  short_description: "Prepare verified platform announcements and store notes"
+  default_prompt: "Use $whats-new to inspect the release diff and prepare the relevant announcements for review."
+policy:
+  allow_implicit_invocation: true

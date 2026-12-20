@@ -5,9 +5,9 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, rea
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { createReleasePolicyBoundary } from './release-policy.mjs';
-import { parsePortableConfig } from './portable-config.mjs';
-import { duplicateJsonKeys, parseUniqueJson } from './strict-json.mjs';
+import { createReleasePolicyBoundary } from '../../ios-release/scripts/release-policy.mjs';
+import { parsePortableConfig } from '../../ios-release/scripts/portable-config.mjs';
+import { duplicateJsonKeys, parseUniqueJson } from '../../ios-release/scripts/strict-json.mjs';
 
 const ALLOWED_FRONTMATTER = new Set(['schemaVersion', 'app', 'marketingVersion', 'sourceCommit', 'sourceRange', 'sourceLocale', 'locales']);
 const SOURCE_COMMIT = /^[0-9a-f]{40}$/i;

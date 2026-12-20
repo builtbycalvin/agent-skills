@@ -1,0 +1,9 @@
+# Existing announcement experiences
+
+Follow the product's components, layout, storage keys, eligibility, version ordering, onboarding, expiry, account isolation, manual access and dismissal rules. Preserve existing identifiers and date formats. Prefer three-part marketing versions for new versioned entries. Do not introduce a screen, persistence mechanism, analytics event or launch rule where none exists. Offer text only there.
+
+Use a responsive bento grid where the existing design supports it. Let content determine tile height and prominence. Lead with the strongest benefit. Use multiple prominent highlights when earned, with a short title and one clear outcome each. Avoid quotas and filler. Match shared terminology and relative order across clients while omitting unavailable features.
+
+Use real feature miniatures when they clarify the change. Match the shipped controls, states, geometry and timing. Reuse native components and existing previews. Keep motion calm and brief, avoid distracting loops or competing animations, and show a meaningful static state under Reduce Motion. Decorative previews stay silent, noninteractive and hidden from assistive technology.
+
+For implementation requests, prepare a reversible preview in an isolated worktree or local fixture before approval. Run product validators. Inspect the running app on each affected platform, including narrow and wide layouts where supported, accessibility text, light/dark appearance, animation and reduced motion. Check manual entry, eligible launch, suppression, dismissal and relaunch using disposable local state only. Never reset real user state. Capture screenshots and motion evidence. Report any untested state. Get visual approval before including changes in a release. If the build already exists, defer unbundled UI to a future build.

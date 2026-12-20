@@ -1,6 +1,6 @@
 ---
 name: ios-release
-description: "Configure, inspect, prepare, and release iOS apps through one guided entry point. Use for release setup, version selection, release notes, builds, TestFlight, App Store staging, App Review submission, metadata scope, or release diagnosis. Routes changing ASC mechanics to the installed asc-* skills."
+description: "Configure, inspect, prepare, and release iOS apps through one guided entry point. Use for release setup, version selection, builds, TestFlight, App Store staging, App Review submission, metadata scope, or release diagnosis. Routes changing ASC mechanics to the installed asc-* skills."
 ---
 
 # iOS release
@@ -9,7 +9,7 @@ Own the request from repository setup through exact remote readback. Infer the a
 
 Keep portable policy in tracked-candidate `.ios-release/config.json` and the machine's ASC profile binding in ignored `.ios-release/local.json`. Never store credentials, current versions or builds, readiness, approvals, observations, or standing release authority in either file.
 
-Resolve required leaf skills before changing the repository or App Store Connect. Do not hardcode skill installation paths or install missing skills. Return `blocked` with the missing skill names and installation guidance. Use `asc-cli-usage` for current commands and flags. Check the relevant `--help` even when a leaf skill supplies an example; reconcile stale examples with current help. Return `blocked` if the required operation cannot be resolved. Request `--output json` when parsing command results.
+Resolve required leaf skills before changing the repository or App Store Connect. Do not hardcode skill installation paths or install missing skills without separate authorization. Return `blocked` with the missing skill names and installation guidance. Use `asc-cli-usage` for current commands and flags. Check the relevant `--help` even when a leaf skill supplies an example; reconcile stale examples with current help. Return `blocked` if the required operation cannot be resolved. Request `--output json` when parsing command results.
 
 ## Classify authority
 
@@ -20,7 +20,8 @@ Choose the narrowest intent supported by the request.
 | configure, set up, initialize | Inspect and create or update release configuration. No release effect. |
 | refresh, maintain, doctor | Reconcile configuration with read-only evidence. No release effect. |
 | check, inspect, status, diagnose, ready | Read-only release inspection. |
-| draft or update release notes | Create or revise the local archive and requested canonical metadata. No ASC write. |
+| draft release notes | Return proposed copy only. No tracked changes or ASC write. |
+| update release notes | After approval, create or revise the local archive and requested canonical metadata. No ASC write. |
 | prepare, build, archive | Local version, build, archive, and export work stated by the request. No upload. |
 | upload | Prepare an exact artifact when needed, then upload it. Do not distribute or submit. |
 | release to internal TestFlight | Prepare and upload when needed, then distribute the exact build to the resolved internal group. |
@@ -75,25 +76,23 @@ For a TestFlight-only request, use available read-only evidence and report App S
 
 ## Prepare release copy
 
-Read [release-notes.md](references/release-notes.md). This skill owns the normalized release-note process. Do not require `ios-whats-new` or `asc-whats-new-writer`.
+Automatically load the paired `whats-new` skill for release-copy requests and App Store staging or submission. Resolve the real directory of this skill, then its sibling `../whats-new`. Verify its SKILL.md, references/release-notes.md and scripts/{discover,release-notes}.mjs exist before edits. Treat a same-name project skill only as product guidance. Block if the pair is incompatible. Read its SKILL.md and follow it directly in the current session, including its references/release-notes.md. Do not ask the user to invoke it. Install both siblings together via `npx skills add builtbycalvin/agent-skills -g --skill whats-new ios-release -a codex claude-code` if separately authorized, otherwise report the missing dependency. Setup, status, build-only and upload-only requests do not initiate content edits.
 
-Before creating a tracked note, read [repository.md](references/repository.md) and complete its clean synchronization gate. Record `sourceCommit` while the worktree is clean. Draft and approve the copy without writing tracked files, then store the approved note in the archive.
+For TestFlight alone, use only the beta path when testing instructions are requested or useful. Pass the exact build and group. Skip optional copy if evidence is unavailable. Never require store notes, alter in-app content or block distribution on optional copy.
 
-Determine the source range from the newest successfully shipped App Store version and its matching repository tag when live evidence can prove it. Do not use the newest uploaded or unshipped version as the baseline. If the shipped tag cannot be proved, present the proposed range and uncertainty before drafting.
+For a reused artifact, first prove the exact build source and release commit from the archive, release PR or matching build tag. Use that source for discovery and its verified source or release commit for the checker. Keep the synchronized checkout tip separate for Git reconciliation. Never redraft against newer unrelated changes. Stop if build provenance cannot be established.
 
-Inspect user-provided bullets, canonical changelog or release artifacts, and user-visible changes in the source range. Exclude internal refactors, developer tooling, unshipped flags, speculation, and unsupported claims. Draft the source locale first, lead with the strongest user benefit, use concise scannable language, localize naturally, and enforce the 4,000-character App Store limit.
+1. Before any tracked changes, follow [repository.md](references/repository.md). Pass the clean source commit, app key, marketing version, target build, repository root, locale policy, archive directory and authorized effects to `whats-new`. Resolve the newest shipped ASC version and matching tag. An unshipped upload is insufficient. Skip the store gate only for a live-confirmed first version.
+2. For updates run the following from the resolved **whats-new** directory before drafting and again after any revision. On resume use the verified release commit as described in repository.md.
 
-Store the approved normalized note set at `<archiveDirectory>/<marketingVersion>.md`. Use it to produce both the canonical App Store `whatsNew` fields and optional TestFlight What to Test copy. Do not maintain competing copies.
-
-For an App Store stage or submit of an update, run:
-
-```text
-node scripts/release-notes.mjs check --repo <root> --app <key> --version <version> --source-commit <full-sha>
+```sh
+node scripts/release-notes.mjs check --repo "$root" --app "$key" --version "$version" --source-commit "$sha"
 ```
 
-`missing` means draft the note and pause for copy approval. `conflict` means repair or reapprove stale or malformed copy. Proceed only on `valid`. A first App Store version may be not applicable only when live ASC evidence proves no shipped predecessor. Record that evidence in the release plan. TestFlight lanes never require an App Store release-note archive, though they may use optional What to Test copy.
+3. Reuse a valid, approved archive only after confirming its base matches the shipped commit. For missing notes draft automatically. For conflicts inspect the cause and intervening diff, preserve user edits and repair or reapprove stale content. Never bypass an unsafe path or policy error. Require valid, approved notes before staging or submitting an update.
+4. Evaluate iOS in-app eligibility separately even with valid store copy. For a new build preview meaningful changes before archiving. For a reused build never add unbundled content. Present changed copy, localized variants and visuals together for approval before writing tracked release state. Include only approved, repository-permitted paths in the exact release tree. If the release allowlist excludes app edits, defer them to a separate authorized change. A notes-only request stays text-only. Derive canonical metadata from the approved archive and retain delivery here.
 
-Routine releases change only `whatsNew`. If `promotionalText` is `suggest`, draft an optional conversion-focused suggestion and ask for copy approval before applying it. `preserve` leaves it untouched but still inspected: on every App Store lane, read the live text and report it when it names an older version, a removed feature, or an expired offer. Follow the promotional text guidance in [release-notes.md](references/release-notes.md#promotional-text) whenever you draft it. Description, keywords, subtitle, name, screenshots, and other listing fields require an explicit metadata or ASO intent. When requested, load `app-store-listing` for evidence-backed recommendations and `asc-metadata-sync` for canonical validation and writes. What’s New is conversion copy, not a keyword-indexing surface, so never stuff keywords into it.
+Routine releases change only `whatsNew`. If `promotionalText` is `suggest`, draft an optional conversion-focused suggestion and ask for copy approval before applying it. `preserve` leaves it untouched but still inspected: on every App Store lane, read the live text and report it when it names an older version, a removed feature, or an expired offer. Follow the promotional text guidance in the whats-new iOS reference whenever you draft it. Description, keywords, subtitle, name, screenshots, and other listing fields require an explicit metadata or ASO intent. When requested, load `app-store-listing` for evidence-backed recommendations and `asc-metadata-sync` for canonical validation and writes. What’s New is conversion copy, not a keyword-indexing surface, so never stuff keywords into it.
 
 ## Build and execute
 

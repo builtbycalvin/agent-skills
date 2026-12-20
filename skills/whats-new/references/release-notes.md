@@ -56,7 +56,7 @@ Resolve the proved shipped tag once, then store its full commit ID as the `sourc
 
 If shipped ASC state and tags disagree, stop and present the candidates. Do not silently use the newest tag. Separate customer-visible changes from internal work. Never promise performance, security, compatibility, or behavior that the evidence does not prove.
 
-Draft and approve the source locale before localization. Lead with the strongest benefit in the opening sentence. Prefer concrete verbs, short paragraphs, and a small number of meaningful changes. Preserve product names and platform terminology. Localize meaning and tone rather than translating mechanically. Each App Store locale must be nonempty and no longer than 4,000 characters.
+Draft the source locale first, then present all locales together for approval. Lead with the strongest benefit in the opening sentence. Prefer concrete verbs, short paragraphs, and a small number of meaningful changes. Preserve product names and platform terminology. Localize meaning and tone rather than translating mechanically. Each App Store locale must be nonempty and no longer than 4,000 characters.
 
 TestFlight What to Test is optional and task-oriented. Tell testers what to exercise and what feedback matters. It may share evidence with App Store copy but should not simply duplicate marketing prose.
 
@@ -74,6 +74,14 @@ Promotional text sits above the description, holds up to 170 characters, and can
 Staleness check: on every App Store lane, read the live `promotionalText` for every configured locale, even when policy is `preserve`. When it names an older marketing version, a feature that the release removes or renames, or an expired offer, report it as stale with the exact text and propose a replacement. Do not apply it without approval. `preserve` means do not rewrite silently; it never means do not inspect.
 
 ## Approval and gate
+
+Use the tracked .ios-release/config.json app policy and write approved content to `<archiveDirectory>/<marketingVersion>.md`. Keep both skills installed as siblings for the shared portable configuration parser. For standalone tracked edits follow the sibling ios-release references/repository.md synchronization rules. Run from whats-new before editing and after writing:
+
+```sh
+node scripts/release-notes.mjs check --repo "$root" --app "$key" --version "$version" --source-commit "$sha"
+```
+
+Verify the recorded base against the shipped commit separately. Reuse valid approved content. For missing notes draft from evidence. For conflicts preserve edits, resolve the reason and revalidate. Never overwrite an unsafe path. TestFlight-only drafts can stand alone without a store archive.
 
 Copy approval is field-level and version-specific. An approved source-locale note authorizes localization drafting, not an ASC write. Approval of the complete locale set authorizes local canonical generation only unless the active request already authorizes metadata application.
 
