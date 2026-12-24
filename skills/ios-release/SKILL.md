@@ -41,7 +41,7 @@ An explicit internal TestFlight release includes its required release branch, PR
 Read [configuration.md](references/configuration.md).
 
 1. Resolve the Git root. Read repository instructions, canonical project files, generators, and release documentation before generated Xcode output.
-2. Run `node scripts/config.mjs init --repo <root>`. For V1, run migration in plan mode first. The helper creates the strict tracked and local split without overwriting existing files.
+2. From this skill's directory, run `node scripts/config.mjs init --repo <root>`. For V1, run migration in plan mode first. The helper creates the strict tracked and local split without overwriting existing files.
 3. Discover shipping apps, bundle IDs, App Store IDs, source roots, Xcode containers and any project generator, schemes, release configurations, TestFlight groups, metadata paths, locales, tone, and existing note archives.
 4. Propose the portable configuration. During initial setup, select a repository-visible archive location using this order: documented convention, one existing safe archive, `release-notes/ios/<app-key>` for a multi-app repository, then `release-notes` for a single app. Ask only if multiple valid locations remain.
 5. Inspect `asc auth status --output json` without printing credential material. Never switch the active profile. Put only the chosen profile name in `local.json`, and pass it as the global `--profile <name>` on every app-scoped command.
@@ -65,34 +65,26 @@ Show the current shipped version, repository version, evidence category, and rec
 
 ## Check the App Store path early
 
-Run these read-only checks on every lane that will eventually reach the App Store, including TestFlight, and report blockers before building. They are cheap to read and expensive to discover at submission time.
+Run these read-only checks before building. They are cheap to read and expensive to discover at submission time.
 
-For a TestFlight-only request, use available read-only evidence and report App Store readiness gaps as advisory. Do not request App Privacy answers, screenshots, release-copy approval, or store-media decisions for this lane. Ask only when missing information blocks the requested TestFlight operation. Defer App Store decisions until the user requests App Store staging or submission.
+- **App Store staging, submission, or readiness requests:** run every check and report blockers before building.
+- **TestFlight and other earlier lanes:** check what the available read-only evidence supports and report gaps in one short advisory note. Do not request App Privacy answers, screenshots, release-copy approval, or store-media decisions. Ask only when missing information blocks the requested operation.
+
+The checks:
 
 - **Pending version.** List the app's versions. App Store Connect creates a new version only after the current one is Ready for Distribution ([Create a new version](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version)). When a version is Waiting for Review or In Review, the new version cannot be staged until that one is approved, or until it is removed from review, which loses its queue position. Say this at planning time and let the user choose; never remove a version from review without explicit approval.
-- **Privacy label drift.** Compare the app's `PrivacyInfo.xcprivacy` collected data types, linkage, tracking, and purposes with the App Privacy answers in App Store Connect. The answers are not readable through the API. For App Store staging or submission, ask for the current answers or a screenshot when unavailable. For TestFlight-only requests, report the comparison as unverified when current answers are unavailable, and continue. Report each mismatch, especially data declared linked in the manifest but answered "not linked" in App Store Connect. The user edits the label on the website.
+- **Privacy label drift.** Compare the app's `PrivacyInfo.xcprivacy` collected data types, linkage, tracking, and purposes with the App Privacy answers in App Store Connect. The answers are not readable through the API. On an App Store lane, ask for the current answers or a screenshot when unavailable. On an earlier lane, report the comparison as unverified and continue. Report each mismatch, especially data declared linked in the manifest but answered "not linked" in App Store Connect. The user edits the label on the website.
 - **Prepared but unplaced media.** Look for new store assets in the repository's asset paths (screenshots, previews, header and search creative) that are not yet placed on the target version. Ask whether they ship with this version before submitting: a version in review rejects new placements, so adding them later means withdrawing the version and losing its queue position. A request for "copy" covers text fields only; it is not approval to upload media, and media is not something to skip silently.
 - **Localization gaps.** For each configured locale, scan the app's string catalog for missing or untranslated entries, including plural and device variants. A string that falls back to the source language in a translated UI is a shipping defect, not a cosmetic note.
 
 ## Prepare release copy
 
-Automatically load the paired `whats-new` skill for release-copy requests and App Store staging or submission. Resolve the real directory of this skill, then its sibling `../whats-new`. Verify its SKILL.md, references/release-notes.md and scripts/{discover,release-notes}.mjs exist before edits. Treat a same-name project skill only as product guidance. Block if the pair is incompatible. Read its SKILL.md and follow it directly in the current session, including its references/release-notes.md. Do not ask the user to invoke it. Install both siblings together via `npx skills add builtbycalvin/agent-skills -g --skill whats-new ios-release -a codex claude-code` if separately authorized, otherwise report the missing dependency. Setup, status, build-only and upload-only requests do not initiate content edits.
+Read [release-copy.md](references/release-copy.md) for release-copy requests, App Store staging or submission, and TestFlight runs that include testing instructions. It loads the paired `whats-new` skill, which owns drafting, localization, promotional text, and the archive check. Setup, status, build-only, and upload-only requests do not initiate content edits.
 
-For TestFlight alone, use only the beta path when testing instructions are requested or useful. Pass the exact build and group. Skip optional copy if evidence is unavailable. Never require store notes, alter in-app content or block distribution on optional copy.
-
-For a reused artifact, first prove the exact build source and release commit from the archive, release PR or matching build tag. Use that source for discovery and its verified source or release commit for the checker. Keep the synchronized checkout tip separate for Git reconciliation. Never redraft against newer unrelated changes. Stop if build provenance cannot be established.
-
-1. Before any tracked changes, follow [repository.md](references/repository.md). Pass the clean source commit, app key, marketing version, target build, repository root, locale policy, archive directory and authorized effects to `whats-new`. Resolve the newest shipped ASC version and matching tag. An unshipped upload is insufficient. Skip the store gate only for a live-confirmed first version.
-2. For updates run the following from the resolved **whats-new** directory before drafting and again after any revision. On resume use the verified release commit as described in repository.md.
-
-```sh
-node scripts/release-notes.mjs check --repo "$root" --app "$key" --version "$version" --source-commit "$sha"
-```
-
-3. Reuse a valid, approved archive only after confirming its base matches the shipped commit. For missing notes draft automatically. For conflicts inspect the cause and intervening diff, preserve user edits and repair or reapprove stale content. Never bypass an unsafe path or policy error. Require valid, approved notes before staging or submitting an update.
-4. Evaluate iOS in-app eligibility separately even with valid store copy. For a new build preview meaningful changes before archiving. For a reused build never add unbundled content. Present changed copy, localized variants and visuals together for approval before writing tracked release state. Include only approved, repository-permitted paths in the exact release tree. If the release allowlist excludes app edits, defer them to a separate authorized change. A notes-only request stays text-only. Derive canonical metadata from the approved archive and retain delivery here.
-
-Routine releases change only `whatsNew`. If `promotionalText` is `suggest`, draft an optional conversion-focused suggestion and ask for copy approval before applying it. `preserve` leaves it untouched but still inspected: on every App Store lane, read the live text and report it when it names an older version, a removed feature, or an expired offer. Follow the promotional text guidance in the whats-new iOS reference whenever you draft it. Description, keywords, subtitle, name, screenshots, and other listing fields require an explicit metadata or ASO intent. When requested, load `app-store-listing` for evidence-backed recommendations and `asc-metadata-sync` for canonical validation and writes. What’s New is conversion copy, not a keyword-indexing surface, so never stuff keywords into it.
+- An App Store update requires valid, approved notes before staging or submission. Skip this only for a live-confirmed first version.
+- TestFlight never requires store notes, alters in-app content, or waits for optional copy.
+- Routine releases change only `whatsNew`. On every App Store lane, also read the live promotional text and report it when stale.
+- Description, keywords, subtitle, name, screenshots, and other listing fields require an explicit metadata or ASO intent. When requested, load `app-store-listing` for evidence-backed recommendations and `asc-metadata-sync` for canonical validation and writes.
 
 ## Build and execute
 

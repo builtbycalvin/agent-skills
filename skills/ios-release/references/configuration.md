@@ -4,6 +4,13 @@ V2 separates shareable release policy from the machine's ASC profile binding.
 The tracked candidate is `.ios-release/config.json`. The ignored local file is
 `.ios-release/local.json`. Neither file is a release receipt or credential store.
 
+## Contents
+
+- [Files](#files)
+- [Configuration and doctor](#configuration-and-doctor)
+- [Evidence and app resolution](#evidence-and-app-resolution)
+- [V1 migration](#v1-migration)
+
 ## Files
 
 `.ios-release/.gitignore` is tracked and has this strict whitelist:

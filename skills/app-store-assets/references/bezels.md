@@ -9,6 +9,14 @@ device key -> bezels.mjs resolve -> 1. global store        -> found: PNG path
                                                               the license -> add -> resolve again
 ```
 
+## Contents
+
+- [Global store](#global-store)
+- [Resolve before anything else](#resolve-before-anything-else)
+- [When a bezel is missing](#when-a-bezel-is-missing)
+- [Keep bezels out of git](#keep-bezels-out-of-git)
+- [Compose inside the bezel](#compose-inside-the-bezel)
+
 ## Global store
 
 Bezels live in one store per machine, shared by every repository: `~/.local/share/app-store-assets/bezels/`. It holds the PNG files and `index.json`. Pass `--store <dir>` to use another location.
@@ -67,7 +75,7 @@ node scripts/bezels.mjs add --file "<path to the PNG inside the mounted image>" 
 
 `add` copies the file, records its hash, source URL, and retrieval date, and replaces the index entry for the same device, posture, orientation, and colour. It refuses a different file under an existing name. Add `--posture` for multi-posture devices.
 
-Check Apple's [marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/) before using a bezel. If the user declines the download or the license, build the outputs that do not need that bezel, and offer unframed authentic captures or a drawn neutral frame as a stated fallback.
+Check Apple's [marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/) before using a bezel. If the user declines the download or the license, build the outputs that do not need that bezel. For the rest, fall back in this order and state which one applied: unframed authentic captures, a drawn neutral frame, or a reviewed editable handoff.
 
 ## Keep bezels out of git
 
