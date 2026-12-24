@@ -345,3 +345,14 @@ test('a date delivered in several files is counted once, from the last file give
   assert.equal(r.json.total.impressions, 320);
   assert.deepEqual(r.json.coverage, { days: 3, expected: 3 });
 });
+
+test('--help prints usage and exits 0, for the script and for each command', () => {
+  const all = run(['--help']);
+  assert.equal(all.code, 0, all.stderr);
+  for (const command of ['snapshot', 'compare', 'fetch', 'monitor']) {
+    assert.match(all.stdout, new RegExp(`listing\\.mjs ${command} --`));
+    const one = run([command, '--help']);
+    assert.equal(one.code, 0, one.stderr);
+    assert.match(one.stdout, new RegExp(`^Usage:\\n  listing\\.mjs ${command} --[^\\n]+\\n$`));
+  }
+});

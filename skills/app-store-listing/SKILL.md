@@ -35,6 +35,8 @@ Hand a proposal to its owner instead of performing the write here. Load an owner
 
 Analytics requests, listing writes, and creative uploads are separate effects. A monitor never writes to App Store Connect, never opens an issue in a tracker the user did not name, and never applies a proposal.
 
+Run the script commands below from this skill's directory. `node scripts/listing.mjs <command> --help` prints the flags. Use absolute paths outside the skill for data and output files.
+
 ## Set up an app
 
 1. Resolve the App Store app ID and the local `asc` profile. Reuse `.ios-release` identity when the repository has it.
@@ -42,6 +44,14 @@ Analytics requests, listing writes, and creative uploads are separate effects. A
 3. Run `node scripts/listing.mjs monitor --app-id <appId> --profile <profile> --request-id <requestId>` once by hand and read the report before scheduling it.
 
 ## Diagnose
+
+```sh
+node scripts/listing.mjs fetch --app-id <appId> --profile <profile> --request-id <requestId> --granularity DAILY --since <baseline-start> --dest <dir>
+node scripts/listing.mjs snapshot --app-id <appId> --engagement <dir>/engagement_DAILY_*.csv.gz --downloads <dir>/downloads_DAILY_*.csv.gz --start <YYYY-MM-DD> --end <YYYY-MM-DD> --out <dir>/<window>.json
+node scripts/listing.mjs compare --before <dir>/<baseline>.json --after <dir>/<window>.json
+```
+
+`compare` exits 0 when quiet and 3 when it has findings; 3 is a result, not a failure.
 
 1. `fetch` the App Store Discovery and Engagement Standard and App Downloads Standard reports with `--granularity DAILY`, so any whole-day window works. Each daily instance repeats the previous few days; `snapshot` counts each date once, from the last instance given, so pass the files `fetch` wrote in name order (oldest processed first). It reads the instance from those file names, so segment files of one instance all count. Weekly instances date every row by its week start.
 2. Build a `snapshot` for the window in question and one for a comparable baseline. Use whole weeks, and match seasonality when the user knows it matters. Rates compare directly. The impressions test scales the baseline to the window's covered days, so a longer baseline is fine.

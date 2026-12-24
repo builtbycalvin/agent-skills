@@ -1,5 +1,14 @@
 # Produce and review assets
 
+## Contents
+
+- [Check current Apple guidance before generation](#check-current-apple-guidance-before-generation)
+- [Set the creative brief](#set-the-creative-brief)
+- [Capture authentic UI](#capture-authentic-ui)
+- [Compose screenshots and videos](#compose-screenshots-and-videos)
+- [Validate the actual exported files](#validate-the-actual-exported-files)
+- [Preview and approve](#preview-and-approve)
+
 ## Check current Apple guidance before generation
 
 Use official links as maintained references. Record the source date and applicable rules in the run. Recheck them before production and remote execution. A stored summary cannot guarantee App Review acceptance.
@@ -39,11 +48,11 @@ A creative video is a brand piece, not a screen recording. Concept it before cap
 - Design for silent, looping, centered viewing: no reliance on audio or long text, the focal point inside the template's safe area, and a final frame that matches the first.
 - Hold each state long enough to read, and keep motion eased and slow enough to follow.
 
-Real Apple device bezels are the default for every screenshot and creative video that shows a device. Apple publishes them, including foldable postures, on [Apple Design Resources](https://developer.apple.com/design/resources/). Read [bezels.md](bezels.md) before composing. Resolve each bezel by device key with `node scripts/bezels.mjs resolve`, which checks the machine-wide bezel store and then an installed Koubou package before it reports a download. Reuse before download. Downloading needs the user's approval, and the user accepts each disk image's license themselves. A drawn neutral frame is a fallback only when no official art exists or the user declines the download, and the handoff must say so.
+Frame every device shown in a screenshot or creative video as [bezels.md](bezels.md) describes.
 
 Prefer native, repository-visible template sources. Reuse approved design tokens and existing composition tools before adding tools. Use Apple's current template links from capabilities.md for header/search safe areas. Record the template URL, retrieval date, editable source revision, and licensed dependencies. Do not embed Apple template files into this skill without redistribution authority.
 
-A reusable template defines output variants, text slots, font rules, colors, screenshots/video insertion, safe-area guides, localized line fitting, and export settings. Keep app branding outside the reusable skill. Keep generated layers, bezel files, bezel-only layers such as masks, and copies of fonts the app already ships out of git; the generator recreates them. Composed outputs may be committed. The template names a bezel by device key and never by a file path. Outputs that do not need a licensed input must still build without it, so a missing bezel disables only the assets that use it. Derive per-display layouts from one template when possible. Do not stretch a phone UI into an iPad or Duo UI.
+A reusable template defines output variants, text slots, font rules, colors, screenshots/video insertion, safe-area guides, localized line fitting, and export settings. Keep app branding outside the reusable skill. Keep generated layers and copies of fonts the app already ships out of git; the generator recreates them. Composed outputs may be committed. Outputs that do not need a licensed input must still build without it. Derive per-display layouts from one template when possible. Do not stretch a phone UI into an iPad or Duo UI.
 
 ## Capture authentic UI
 
@@ -62,7 +71,7 @@ For video, inspect current `simctl io` help or use authorized device recording. 
 
 ## Compose screenshots and videos
 
-Frame each capture in the real bezel that `scripts/bezels.mjs` resolves for its device, posture, and orientation. Compose with the technique in [bezels.md](bezels.md#compose-inside-the-bezel): find the bezel's transparent screen opening, flood-fill it into a mask, clip the capture with the mask, and draw the bezel on top. Use the repository's existing renderer for this. `asc screenshots frame` is acceptable when its installed Koubou frames include the exact device; the leaf pins Koubou, so do not follow its installation recipe automatically. When no bezel resolves and the user declines the download, fall back in this order and state which one applied: unframed authentic captures, a drawn neutral frame, or a reviewed editable handoff. Report which production stage remains manual.
+Frame each capture with the technique in [bezels.md](bezels.md#compose-inside-the-bezel), using the repository's existing renderer. `asc screenshots frame` is acceptable when its installed Koubou frames include the exact device; the leaf pins Koubou, so do not follow its installation recipe automatically. Report which production stage remains manual.
 
 Choose crop, letterbox, or recapture deliberately. Preserve the UI aspect ratio and readable UI. Localized headlines must fit naturally, including longer translations and right-to-left text. A screenshot's text and an app's UI must use the selected locale or an explicitly approved fallback. Keep screenshot order intentional within each locale/device set.
 

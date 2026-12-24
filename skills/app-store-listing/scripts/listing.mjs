@@ -386,6 +386,14 @@ export function monitor({ appId, profile, requestId, stateDir, weeks = 4, minEve
 
 // ---------- CLI ----------
 
+const USAGE = {
+  snapshot: '--app-id <id> --engagement <file...> --downloads <file...> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--out <file>]',
+  compare: '--before <snapshot> --after <snapshot> [--min-events <n>] [--z <n>]',
+  fetch: '--profile <name> --request-id <uuid> --granularity <DAILY|WEEKLY> --dest <dir> [--app-id <id>] [--since <YYYY-MM-DD>]',
+  monitor: '--app-id <id> --profile <name> --request-id <uuid> [--state-dir <dir>] [--weeks <n>] [--min-events <n>] [--z <n>] [--today <YYYY-MM-DD>]',
+};
+const usage = (names = Object.keys(USAGE)) => `Usage:\n${names.map(name => `  listing.mjs ${name} ${USAGE[name]}`).join('\n')}\n`;
+
 const COMMANDS = {
   snapshot: { multi: ['engagement', 'downloads'], single: ['start', 'end', 'app-id', 'out'], required: ['engagement', 'downloads', 'start', 'end', 'app-id'] },
   compare: { multi: [], single: ['before', 'after', 'min-events', 'z'], required: ['before', 'after'] },
@@ -424,7 +432,9 @@ const print = value => process.stdout.write(`${JSON.stringify(value, null, 2)}\n
 
 export function main(argv) {
   const [command, ...rest] = argv;
+  if (command === '--help') { process.stdout.write(usage()); return 0; }
   const spec = COMMANDS[command];
+  if (spec && rest.includes('--help')) { process.stdout.write(usage([command])); return 0; }
   if (!spec) fail(`Usage: listing.mjs <${Object.keys(COMMANDS).join('|')}> [flags]`);
   const f = parseArgs(rest, spec);
   if (command === 'snapshot') {

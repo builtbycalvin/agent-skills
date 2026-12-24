@@ -44,7 +44,7 @@ An exact imperative can authorize its stated effects without redundant confirmat
 
 Read [production.md](references/production.md) before generation for current Apple content rules, design guidance, capture, composition, technical validation, safe areas, and visual review. Load only the leaf skills needed for the selected task. For selected header and search creative, propose video first with a still fallback, and pass the creative video quality gate in production.md before export.
 
-Screenshots and creative videos that show a device use real Apple bezels by default. Read [bezels.md](references/bezels.md), then resolve each bezel with `node scripts/bezels.mjs resolve --device <key>` from this skill's directory. It reuses the machine-wide bezel store and installed Koubou frames before it reports a download. Ask the user once before downloading; the user accepts each disk image's license themselves. Never commit bezel files or bezel-only layers; composed outputs may be committed. A drawn frame is a stated fallback, and outputs that need no bezel still build without one.
+Screenshots and creative videos that show a device use real Apple bezels by default. Read [bezels.md](references/bezels.md) before composing. It owns resolving, downloading, licensing, composition, and fallbacks. Ask the user before any download, and never commit bezel files or bezel-only layers.
 
 | Need | Reuse |
 | --- | --- |
@@ -71,4 +71,4 @@ Return `configured`, `incomplete`, `prepared`, `awaiting-approval`, `uploaded`, 
 
 Routine `ios-release` runs preserve assets. This skill does not change release notes, promotional text, marketing versions, builds, testers, or submissions by default. An explicitly combined request passes the frozen asset bundle, exact remote diff, intended version, and authorized stages to the release owner. The release owner retains submission authority and performs its own exact readback. Never make asset refresh a hidden release prerequisite.
 
-See [verification.md](references/verification.md) for implementation evidence, known limits, and product decisions before the first app run.
+Before the first run for an app, read [first-run.md](references/first-run.md) for the product choices to settle.

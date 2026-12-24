@@ -2,6 +2,13 @@
 
 Use one normalized `ReleaseNoteSet` per app and marketing version. The tracked Markdown archive is the reviewable source. Canonical ASC metadata and optional TestFlight copy are derived outputs.
 
+## Contents
+
+- [Archive format](#archive-format)
+- [Drafting](#drafting)
+- [Approval and gate](#approval-and-gate)
+- [Metadata policy](#metadata-policy)
+
 ## Archive format
 
 Write `<archiveDirectory>/<marketingVersion>.md` with JSON front matter between exact `---` lines:
@@ -45,12 +52,13 @@ Front matter is identity, not mutable release state. Require one app key, market
 
 ## Drafting
 
-Prefer evidence in this order:
+The inspected net code changes in the proved range establish what shipped. Use other sources for what they can add:
 
-1. user-provided facts and approved product language;
-2. the newest successfully shipped ASC version mapped to a repository tag;
-3. canonical changelog or release artifacts;
-4. user-visible source changes in the proved range.
+- **User-provided facts and approved product language** supply wording, audience and context. When one conflicts with the code, show the conflict and ask.
+- **The newest successfully shipped ASC version**, mapped to a repository tag, sets the base of the range.
+- **Changelogs, release artifacts, pull requests and plans** are leads. Confirm each claim in the net patch, or with the separate evidence described below, before using it.
+
+Facts that code cannot show, such as a server rollout, need their own evidence.
 
 Resolve the proved shipped tag once, then store its full commit ID as the `sourceRange` base. A tag or branch name is not immutable archived evidence.
 
