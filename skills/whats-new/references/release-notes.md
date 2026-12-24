@@ -56,7 +56,7 @@ The inspected net code changes in the proved range establish what shipped. Use o
 
 - **User-provided facts and approved product language** supply wording, audience and context. When one conflicts with the code, show the conflict and ask.
 - **The newest successfully shipped ASC version**, mapped to a repository tag, sets the base of the range.
-- **Changelogs, release artifacts, pull requests and plans** are leads. Confirm each claim in the net patch before using it.
+- **Changelogs, release artifacts, pull requests and plans** are leads. Confirm each claim in the net patch, or with the separate evidence described below, before using it.
 
 Facts that code cannot show, such as a server rollout, need their own evidence.
 

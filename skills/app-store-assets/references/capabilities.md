@@ -64,6 +64,8 @@ On 2026-12-01 these Apple bezel downloads answered: `Bezel-iPhone-Duo.dmg` (452,
 
 ### Current Apple requirements to verify
 
+Checked on 2026-10-29.
+
 [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications) currently require a Dynamic Island medium iPhone screenshot and a 13-inch iPad screenshot when iPadOS is supported. PNG/JPEG screenshots must have no alpha. There can be 1 to 10 screenshots per device size. Duo outer sizes are 1398 x 2034 and the reverse. Inner sizes are 2007 x 2853 and the reverse. The current page states an April 2027 requirement for apps using iOS 27.1 SDK or later. Recheck its wording and effective date. Never promote that future requirement into a current universal blocker. The installed catalog includes Duo and `APP_IPHONE_61`, including 1206 x 2622. Legacy leaf examples that default to `IPHONE_65` do not establish today's minimum coverage. Use Apple's current family table, scaling rules, the app's actual UI differences, and live reference data together.
 
 [App preview specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications) currently allow up to three videos per device size and language. They require 15 to 30 seconds, at most 500 MB, and at most 30 fps. Accepted video resolutions differ from screenshot resolutions. Current large/medium iPhone and Duo video examples use 886 x 1920 or the reverse. The 13-inch iPad uses 1200 x 1600 or the reverse. Check the chosen display row, H.264 or ProRes 422 HQ codec/container, progressive video, and audio requirements. Processing can take up to 24 hours. Do not use creative-video specifications for app previews.

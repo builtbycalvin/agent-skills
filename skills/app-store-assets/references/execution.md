@@ -22,7 +22,7 @@ Recheck the remote snapshot immediately before mutation. If state, order, or mem
 
 ## Choose the narrowest route
 
-Before planning header or search placements, read the [placement rules observed live](capabilities.md#placement-rules-observed-live). They affect the order of version submission and asset approval.
+Before planning any version-scoped asset change, placement, or asset review submission, read the [placement rules observed live](capabilities.md#placement-rules-observed-live). They affect the order of version submission and asset approval.
 
 For legacy screenshots, reuse the leaf's reviewed `screenshots plan` and `apply` flow. Use the exact version ID when supported. Keep its generated manifest distinct from this skill's bundle manifest. Its append limits and approval file do not replace this skill's authority and hash checks. `--replace` deletes existing screenshots within each target set before upload, so it needs explicit replacement scope. Never use replacement to reorder files.
 

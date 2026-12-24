@@ -35,7 +35,7 @@ Hand a proposal to its owner instead of performing the write here. Load an owner
 
 Analytics requests, listing writes, and creative uploads are separate effects. A monitor never writes to App Store Connect, never opens an issue in a tracker the user did not name, and never applies a proposal.
 
-Run the script commands below from this skill's directory. `node scripts/listing.mjs <command> --help` prints the flags.
+Run the script commands below from this skill's directory. `node scripts/listing.mjs <command> --help` prints the flags. Use absolute paths outside the skill for data and output files.
 
 ## Set up an app
 
@@ -47,8 +47,8 @@ Run the script commands below from this skill's directory. `node scripts/listing
 
 ```sh
 node scripts/listing.mjs fetch --app-id <appId> --profile <profile> --request-id <requestId> --granularity DAILY --since <baseline-start> --dest <dir>
-node scripts/listing.mjs snapshot --app-id <appId> --engagement <dir>/engagement_DAILY_*.csv.gz --downloads <dir>/downloads_DAILY_*.csv.gz --start <YYYY-MM-DD> --end <YYYY-MM-DD> --out <window>.json
-node scripts/listing.mjs compare --before <baseline>.json --after <window>.json
+node scripts/listing.mjs snapshot --app-id <appId> --engagement <dir>/engagement_DAILY_*.csv.gz --downloads <dir>/downloads_DAILY_*.csv.gz --start <YYYY-MM-DD> --end <YYYY-MM-DD> --out <dir>/<window>.json
+node scripts/listing.mjs compare --before <dir>/<baseline>.json --after <dir>/<window>.json
 ```
 
 `compare` exits 0 when quiet and 3 when it has findings; 3 is a result, not a failure.
