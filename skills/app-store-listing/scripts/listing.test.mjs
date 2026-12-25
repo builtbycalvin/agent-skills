@@ -356,3 +356,31 @@ test('--help prints usage and exits 0, for the script and for each command', () 
     assert.match(one.stdout, new RegExp(`^Usage:\\n  listing\\.mjs ${command} --[^\\n]+\\n$`));
   }
 });
+
+test('monitor replaces retired segment IDs and preserves unrefreshed history', t => {
+  const asc = fakeAsc(t, { files: dailyFiles(t) });
+  const state = scratch(t);
+  const args = ['monitor', '--app-id', '111', '--profile', 'demo', '--request-id', REQUEST,
+    '--state-dir', state, '--weeks', '1', '--today', '2026-01-19'];
+  const first = run(args, { ASC_BIN: asc.bin });
+  assert.equal(first.code, 3, first.stderr);
+  const raw = path.join(state, 'raw');
+  const manifest = path.join(raw, 'manifest.json');
+  const cache = JSON.parse(readFileSync(manifest));
+  const current = cache.files.find(f => f.instanceId === 'i2');
+  const retired = current.file.replace('_s2.', '_old.');
+  writeFileSync(path.join(raw, retired), readFileSync(path.join(raw, current.file)));
+  cache.files.push({ ...current, file: retired });
+  const history = { ...current, instanceId: 'historic', processingDate: '2025-10-01',
+    file: 'engagement_DAILY_2025-10-01_historic_old.csv.gz' };
+  writeFileSync(path.join(raw, history.file), 'Date,Event,Page Type,Source Type,Territory,Counts\n2025-09-30,Impression,No page,App Store search,US,1');
+  cache.files.push(history);
+  writeFileSync(manifest, JSON.stringify(cache));
+  const again = run(args, { ASC_BIN: asc.bin });
+  assert.equal(again.code, 3, again.stderr);
+  assert.deepEqual(again.json, first.json);
+  const files = JSON.parse(readFileSync(manifest)).files.map(f => f.file);
+  assert.ok(files.includes(history.file) && files.includes(current.file));
+  assert.ok(!files.includes(retired));
+  assert.ok(existsSync(path.join(raw, retired)));
+});

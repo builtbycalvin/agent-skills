@@ -324,6 +324,10 @@ export function fetchReports({ appId, profile, requestId, granularity, since, de
   mkdirSync(dest, { recursive: true });
   const manifestPath = path.join(dest, 'manifest.json');
   const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : { schemaVersion: 1, appId: String(appId ?? ''), requestId, files: [] };
+  // Apple can replace segment IDs within an instance. Use the complete paginated
+  // listing for refreshed instances only. Keep expired history and raw files.
+  const refreshed = new Set(segments.map(s => s.instanceId));
+  manifest.files = manifest.files.filter(f => !refreshed.has(f.instanceId));
   const known = new Set(manifest.files.map(f => f.file));
   const downloaded = [];
   const skipped = [];
