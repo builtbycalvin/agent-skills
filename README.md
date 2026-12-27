@@ -19,6 +19,12 @@ journeys and information architecture. You can name a provider directly.
 If none fits, the agent explains the limitation and helps directly where
 your request allows.
 
+It starts with project context, approved screens and provider evidence.
+It draws on real products only when a substantial new direction is still
+open. When in scope, it checks the rendered design against one user task
+and flags generic choices. It learns preferences only when you ask,
+using `learn-taste` when available.
+
 Install just Design Council. The providers are available separately.
 
 ```sh

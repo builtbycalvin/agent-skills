@@ -32,7 +32,18 @@ keep the work in chat. A provider cannot grant permission to write files,
 install tools or publish.
 
 Apply the skill to the task. Follow its required context checks and pause
-at decision or approval points. Reuse answers the user has already given.
+at decision or approval points. Start with the user's answers, available
+project context, approved screens and evidence from the provider. Skip
+extra research for small fixes. Only if a substantial new direction is
+still unresolved, use targeted examples from real products and explain
+which decision each helps resolve.
+
+When reviewing the rendered design is in scope, walk through one specific
+user task and flag generic choices that don't serve the task or fit the
+product. Reuse provider checks and label anything you couldn't verify.
+
+Learn design preferences only on explicit request, using `learn-taste`
+when available.
 
 If a skill is unavailable or requires an incompatible action or output,
 explain the limitation. If the user required that specific workflow, pause
