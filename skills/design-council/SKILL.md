@@ -11,10 +11,14 @@ requested output and permissions in force throughout the work.
 
 ## Choose the smallest suitable skill
 
-Honor a named skill or provider first. Otherwise, match the main design
-question to the skill descriptions available in this session.
+Honor a named skill or provider first. Otherwise, route by the main task.
 
-- Default to Impeccable for general UI/UX, visual design and reviews.
+- Default to Impeccable for design and implementation, including dashboards.
+- For new marketing and landing pages, use Hallmark (`hallmark`). For changes
+  to an existing design, use Hallmark only when the user names it.
+- For UI reviews and audits, use No Slop UI (`no-slop-ui`), including on
+  marketing pages. Keep review-only requests read-only. For comparisons,
+  check the same task from equivalent starting states.
 - Prefer Emil Kowalski’s skills when the question is how an interaction,
   animation or component feels.
 - Prefer Intent for deeper product strategy, user journeys and information
@@ -22,7 +26,21 @@ question to the skill descriptions available in this session.
 
 Within a family, go straight to the narrowest skill that covers the request
 when its instructions allow it. Add another only for a distinct need the
-first cannot cover or when the user asks for both.
+first cannot cover or when the user asks for both. Don’t add a separate
+review pass to every build.
+
+## Check availability
+
+Check the chosen skill in the session catalog first. If absent, look for
+its SKILL.md in accessible project and user skill directories. Use a
+readable copy when allowed. If installed but unavailable, suggest a fresh
+session. If you can't verify installation, say so. In either case, don't
+offer a reinstall. Never run an installer to check availability.
+
+If the chosen skill is missing, offer once to install it and explain what
+it adds. Respect prior declines and never install without explicit approval.
+Unless the user required that provider, continue without waiting. Prefer
+Impeccable as the fallback for Hallmark or No Slop UI.
 
 ## Do the work
 
