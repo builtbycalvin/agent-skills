@@ -12,12 +12,16 @@ $design-council Review this checkout screen in chat. Keep the layout.
 $design-council Make the drawer follow my drag and settle smoothly.
 ```
 
-It uses the smallest suitable skill available in your session. Optional
-providers include Impeccable for UI and visual reviews, Emil Kowalski’s
-skills for interactions and motion, and Intent for product strategy,
-journeys and information architecture. You can name a provider directly.
-If none fits, the agent explains the limitation and helps directly where
-your request allows.
+Impeccable handles design and implementation by default. The council
+uses [Hallmark](https://github.com/Nutlope/hallmark) for new marketing
+and landing pages and [No Slop UI](https://github.com/LeoStehlik/no-slop-ui)
+for UI reviews. To redesign an existing page with Hallmark, name it
+explicitly. Emil Kowalski’s skills cover interaction and motion. Intent
+covers product strategy, journeys and information architecture.
+
+The council checks only the skill needed for the task. If it’s missing,
+it offers to install it and continues with a fallback unless you required
+that provider. Installation needs your approval.
 
 It starts with project context, approved screens and provider evidence.
 It draws on real products only when a substantial new direction is still
