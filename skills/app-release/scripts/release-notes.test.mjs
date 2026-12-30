@@ -49,3 +49,41 @@ test('parse rejects unscoped body content before the first top-level section', (
 test('validates optional TestFlight locale coverage', async () => { const { root, commit } = await fixture(); const archive = note(commit, { testflight: { 'en-US': 'Try it.' } }).replace('## Evidence', '### fr-FR\n\nEssayez.\n\n## Evidence'); await writeFile(path.join(root, 'release-notes/2.4.0.md'), archive); assert.match(checkReleaseNote({ repo: root, app: 'app', version: '2.4.0', sourceCommit: commit }).errors.join('\n'), /testflight-section-locale-mismatch/); const empty = note(commit).replace('## Evidence', '## TestFlight What to Test\n\nRaw text.\n\n## Evidence'); await writeFile(path.join(root, 'release-notes/2.4.0.md'), empty); assert.match(checkReleaseNote({ repo: root, app: 'app', version: '2.4.0', sourceCommit: commit }).errors.join('\n'), /testflight-section-locale-mismatch/); });
 test('rejects any promotional section under preserve policy', async () => { const { root, commit } = await fixture(); const markdown = note(commit).replace('## Evidence', '## Promotional Text\n\nRaw text.\n\n## Evidence'); await writeFile(path.join(root, 'release-notes/2.4.0.md'), markdown); assert.match(checkReleaseNote({ repo: root, app: 'app', version: '2.4.0', sourceCommit: commit }).errors.join('\n'), /promotional-text-forbidden-by-policy/); });
 test('requires localized promotional copy when a suggest section is present', async () => { const { root, commit } = await fixture('suggest'); const markdown = note(commit).replace('## Evidence', '## Promotional Text\n\nRaw text.\n\n## Evidence'); await writeFile(path.join(root, 'release-notes/2.4.0.md'), markdown); assert.match(checkReleaseNote({ repo: root, app: 'app', version: '2.4.0', sourceCommit: commit }).errors.join('\n'), /promotional-text-locale-mismatch/); });
+
+test('historical copy after a tree-identical merge stays separate from release approval', async () => {
+  const { root, commit, baseline } = await fixture();
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+  const relative = 'release-notes/2.4.0.md';
+  const archive = path.join(root, relative);
+  const copy = note(commit);
+  await writeFile(archive, copy);
+  git('add', relative);
+  const tree = git('write-tree');
+  const merge = git('commit-tree', commit + '^{tree}', '-p', baseline, '-p', commit, '-m', 'merge');
+  const notes = git('commit-tree', tree, '-p', merge, '-m', 'approved copy');
+  const run = (sha, command = 'history') => {
+    const cli = fileURLToPath(new URL('./release-notes.mjs', import.meta.url));
+    const p = spawnSync(process.execPath, [cli, command, '--repo', root, '--app', 'app',
+      '--version', '2.4.0', '--source-commit', commit, '--notes-commit', sha], { encoding: 'utf8' });
+    return { code: p.status, ...JSON.parse(p.stdout) };
+  };
+  const historical = run(notes);
+  assert.equal(historical.code, 0);
+  assert.equal(historical.status, 'historical');
+  assert.equal(historical.valid, false);
+  assert.deepEqual(historical.history, { source: commit, merge, notes });
+  assert.deepEqual(run(notes.toUpperCase()).history, historical.history);
+  assert.equal(run(notes, 'check').code, 1);
+  assert.equal(checkReleaseNote({ repo: root, app: 'app', version: '2.4.0', sourceCommit: notes }).valid, false);
+  const changed = git('commit-tree', baseline + '^{tree}', '-p', baseline, '-p', commit, '-m', 'different tree');
+  assert.equal(run(git('commit-tree', tree, '-p', changed, '-m', 'copy')).code, 1);
+  git('config', 'diff.ignoreSubmodules', 'all');
+  git('update-index', '--add', '--cacheinfo', '160000,' + commit + ',nested');
+  assert.equal(run(git('commit-tree', git('write-tree'), '-p', merge, '-m', 'changed submodule')).code, 1);
+  git('update-index', '--force-remove', 'nested');
+  await writeFile(path.join(root, 'source.txt'), 'another change');
+  git('add', 'source.txt');
+  assert.equal(run(git('commit-tree', git('write-tree'), '-p', merge, '-m', 'mixed changes')).code, 1);
+  await writeFile(archive, copy.replace('Find saved items faster.', 'Edited copy.'));
+  assert.equal(run(notes).code, 1);
+});
