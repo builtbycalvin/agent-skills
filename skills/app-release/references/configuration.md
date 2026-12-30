@@ -2,7 +2,7 @@
 
 V2 separates shareable release policy from the machine's ASC profile binding.
 The tracked candidate is `.ios-release/config.json`. The ignored local file is
-`.ios-release/local.json`. Neither file is a release receipt or credential store.
+`.ios-release/local.json`. Use mode 0600 or stricter. Both skills check this before using the profile. Neither file is a release receipt or credential store.
 
 ## Contents
 

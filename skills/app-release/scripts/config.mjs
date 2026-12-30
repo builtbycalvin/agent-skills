@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { lstatSync, realpathSync } from 'node:fs';
 import { chmod, lstat, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -114,7 +114,17 @@ export async function init(repoCandidate) {
   if (errors.length) return { command: 'init', state: 'conflict', repo, created, portableVisible, localIgnored, errors, missing: [] };
   return { command: 'init', state: 'initialized', repo, created, portableVisible, localIgnored };
 }
-export async function doctor(repoCandidate, selectedApp) { const repo = repoRoot(repoCandidate); const errors = []; const missing = []; await assertSafeConfigurationDirectory(repo); for (const relative of [WHITELIST, CONFIG, LOCAL]) await assertSafeConfigurationFile(repo, relative); await whitelistValid(repo, errors); const trackedFiles = tracked(repo, DIRECTORY); errors.push(...trackedFiles.filter((relative) => !ALLOWED_TRACKED_CONFIGURATION.has(relative)).map((relative) => `${JSON.stringify(relative)}: tracked files under ${DIRECTORY} are limited to ${WHITELIST} and ${CONFIG}`)); const configPath = path.join(repo, CONFIG); const localPath = path.join(repo, LOCAL); let config; let local; let configRead = false; let localRead = false; try { config = parseUniqueJson(await readFile(configPath, 'utf8')); configRead = true; } catch (error) { errors.push(`${CONFIG}: ${error.code === 'ENOENT' ? 'file does not exist; run init' : `invalid JSON: ${error.message}`}`); } try { local = parseUniqueJson(await readFile(localPath, 'utf8')); localRead = true; } catch (error) { errors.push(`${LOCAL}: ${error.code === 'ENOENT' ? 'file does not exist; run init' : `invalid JSON: ${error.message}`}`); }
+export function assertPrivateBinding(file) {
+  const info = lstatSync(file);
+  if (!info.isFile()) throw new Error('expected a regular file');
+  if (info.mode & 0o7177) throw new Error('permissions must be 0600 or stricter');
+}
+
+export async function doctor(repoCandidate, selectedApp) { const repo = repoRoot(repoCandidate); const errors = []; const missing = []; await assertSafeConfigurationDirectory(repo); for (const relative of [WHITELIST, CONFIG, LOCAL]) await assertSafeConfigurationFile(repo, relative); await whitelistValid(repo, errors); const trackedFiles = tracked(repo, DIRECTORY); errors.push(...trackedFiles.filter((relative) => !ALLOWED_TRACKED_CONFIGURATION.has(relative)).map((relative) => `${JSON.stringify(relative)}: tracked files under ${DIRECTORY} are limited to ${WHITELIST} and ${CONFIG}`)); const configPath = path.join(repo, CONFIG); const localPath = path.join(repo, LOCAL); let config; let local; let configRead = false; let localRead = false; try { config = parseUniqueJson(await readFile(configPath, 'utf8')); configRead = true; } catch (error) { errors.push(`${CONFIG}: ${error.code === 'ENOENT' ? 'file does not exist; run init' : `invalid JSON: ${error.message}`}`); } try {
+    assertPrivateBinding(localPath);
+    local = parseUniqueJson(await readFile(localPath, 'utf8'));
+    localRead = true;
+  } catch (error) { errors.push(`${LOCAL}: ${error.code === 'ENOENT' ? 'file does not exist; run init' : error.message}`); }
   if (configRead) { let selectedKey; if (selectedApp && object(config?.apps)) { const claims = selectorClaims(config.apps, []); selectedKey = claims.get(selectedApp.toLocaleLowerCase('en-US'))?.key; if (!selectedKey) errors.push(`--app: unknown app ${JSON.stringify(selectedApp)}`); } const parsed = parsePortableConfig(config, repo); errors.push(...parsed.errors); const appKeys = object(config?.apps) ? Object.keys(config.apps) : []; missing.push(...(selectedApp ? parsed.missing.filter((item) => selectedKey && missingBelongsToApp(item, selectedKey, appKeys)) : parsed.missing)); if (ignored(repo, CONFIG)) errors.push(`${CONFIG}: portable config must be visible to Git`); }
   if (localRead) { const parsed = parseLocalConfig(local); errors.push(...parsed.errors); if (object(local?.apps)) for (const key of Object.keys(local.apps)) if (!object(config?.apps) || !Object.hasOwn(config.apps, key)) errors.push(`${LOCAL}.apps.${key}: no matching portable app`); const bindings = missingLocalBindings(config?.apps, local?.apps); const selectedKey = selectedApp && object(config?.apps) ? selectorClaims(config.apps, []).get(selectedApp.toLocaleLowerCase('en-US'))?.key : undefined; missing.push(...(selectedApp ? bindings.filter((item) => selectedKey && item === `${LOCAL}.apps.${selectedKey}.ascProfile`) : bindings)); }
   const state = errors.length ? 'conflict' : missing.length ? 'incomplete' : 'ready'; return { command: 'doctor', state, repo, configPath, localPath, selectedApp: selectedApp ?? null, trackedFiles, ignored: { config: ignored(repo, CONFIG), local: ignored(repo, LOCAL) }, errors, missing };

@@ -89,3 +89,18 @@ test('doctor accepts tracked executable post-archive hooks', async () => { const
 test('doctor rejects post-archive hooks outside the repository or not repository-relative', async () => { const root = await hookRepo(); await writeHooks(root, ['../upload.sh', '/usr/bin/true', '.ios-release/hook.sh']); const errors = (await doctor(root)).errors.join('\n'); assert.match(errors, /postArchive\[0\]: path escapes the repository/); assert.match(errors, /postArchive\[1\]: absolute paths are forbidden/); assert.match(errors, /postArchive\[2\]: path cannot be inside \.ios-release/); });
 test('doctor rejects missing, untracked, non-executable, and duplicate post-archive hooks', async () => { const root = await hookRepo(); await writeHooks(root, ['scripts/missing.sh', 'scripts/untracked.sh', 'scripts/plain.sh', 'scripts/upload.sh', './scripts/upload.sh']); const errors = (await doctor(root)).errors.join('\n'); assert.match(errors, /postArchive\[0\]: hook does not exist/); assert.match(errors, /postArchive\[1\]: hook must be a file tracked by Git/); assert.match(errors, /postArchive\[2\]: hook must be executable/); assert.doesNotMatch(errors, /postArchive\[3\]/); assert.match(errors, /postArchive\[4\]: duplicate hook/); });
 test('doctor rejects malformed post-archive hook lists', async () => { const root = await hookRepo(); await writeHooks(root, 'scripts/upload.sh'); assert.match((await doctor(root)).errors.join('\n'), /xcode\.postArchive: expected an array/); await writeHooks(root, ['']); assert.match((await doctor(root)).errors.join('\n'), /postArchive\[0\]: expected a non-empty relative path/); });
+
+test('doctor rejects shared profile bindings but accepts owner-read-only bindings', async () => {
+  const root = await repo();
+  await init(root);
+  const file = path.join(root, '.ios-release/local.json');
+  await writeFile(path.join(root, '.ios-release/config.json'), JSON.stringify({ schemaVersion: 2, defaultApp: 'app', apps: { app: app() } }));
+  await writeFile(file, JSON.stringify({ schemaVersion: 2, apps: { app: { ascProfile: 'team' } } }));
+  await chmod(file, 0o644);
+  const result = await doctor(root);
+  assert.equal(result.state, 'conflict');
+  assert.match(result.errors.join(' '), /permissions must be 0600 or stricter/);
+  assert.equal((await stat(file)).mode & 0o777, 0o644);
+  await chmod(file, 0o400);
+  assert.equal((await doctor(root)).state, 'ready');
+});

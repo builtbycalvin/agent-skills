@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { realpathSync, existsSync, lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { assertPrivateBinding } from "./config.mjs";
 import { parseUniqueJson } from "./strict-json.mjs";
 import { parsePortableConfig } from "./portable-config.mjs";
 
@@ -101,7 +102,9 @@ export function target(p, app, platform) {
     ios?.bundleId === config.id && ios.appId === config.appId,
     "Apple app identity mismatch",
   );
-  const local = json(join(repo, ".ios-release/local.json"));
+  const localPath = join(repo, ".ios-release/local.json");
+  assertPrivateBinding(localPath);
+  const local = json(localPath);
   requireThat(
     p.ascProfile && local.apps?.[app]?.ascProfile === p.ascProfile,
     "ASC profile mismatch",
