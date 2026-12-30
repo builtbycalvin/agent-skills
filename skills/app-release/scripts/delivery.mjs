@@ -267,20 +267,7 @@ export function deliver(r, target, profile, dir, stage) {
     asc("xcode", "export", "--archive-path", archive, "--ipa-path", ipa, ...exportFlags, ...flags);
   }
   stage("verify IPA identity");
-  const entries = run(repo, base, "/usr/bin/unzip", ["-Z1", ipa])
-    .split("\n")
-    .filter((path) => /^Payload\/[^/]+\.app\/Info\.plist$/.test(path));
-  requireThat(entries.length === 1, "Expected exactly one app in IPA");
-  const plist = execFileSync("/usr/bin/unzip", ["-p", ipa, entries[0]], { stdio: "pipe" });
-  const info = decode(
-    run(repo, base, "/usr/bin/plutil", ["-convert", "json", "-o", "-", "-"], plist),
-  );
-  requireThat(
-    info.CFBundleIdentifier === config.id &&
-      info.CFBundleVersion === r.build &&
-      info.CFBundleShortVersionString === r.version,
-    "Unexpected IPA identity",
-  );
+  verifyIPA(repo, base, ipa, config, r);
   clean(repo, r.commit);
   stage("upload and wait for Apple processing");
   asc("builds", "upload", ...app, "--ipa", ipa, "--wait");
@@ -314,4 +301,21 @@ export function deliver(r, target, profile, dir, stage) {
     requireThat(member(), "Internal group membership unconfirmed");
   }
   return { ipa, buildId, group, hooks, symbols: config.symbols?.project };
+}
+
+export function verifyIPA(repo, base, ipa, config, r) {
+  const entries = run(repo, base, "/usr/bin/unzip", ["-Z1", ipa])
+    .split("\n")
+    .filter((path) => /^Payload\/[^/]+\.app\/Info\.plist$/.test(path));
+  requireThat(entries.length === 1, "Expected exactly one app in IPA");
+  const plist = execFileSync("/usr/bin/unzip", ["-p", ipa, entries[0]], { stdio: "pipe" });
+  const info = decode(
+    run(repo, base, "/usr/bin/plutil", ["-convert", "json", "-o", "-", "-"], plist),
+  );
+  requireThat(
+    info.CFBundleIdentifier === config.id &&
+      info.CFBundleVersion === r.build &&
+      info.CFBundleShortVersionString === r.version,
+    "Unexpected IPA identity",
+  );
 }
