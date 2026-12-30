@@ -171,3 +171,35 @@ test('patch review bypasses configured diff programs and text conversion', (t) =
   const output = expectSuccess(discover(root, '--base', base, '--target', target, '--patch'));
   assert.match(output, /^\+New settings$/m);
 });
+
+test('review separates the path inventory from one selected patch and omits commit prose', (t) => {
+  const { root, write, commit, base } = repoFixture(t);
+  const path = 'changes[1].txt';
+  write(path, 'Visible product change\n');
+  write('changes1.txt', 'Unrelated content\n');
+  const target = commit('Commit prose');
+  const range = ['--base', base, '--target', target];
+  const inventory = JSON.parse(expectSuccess(discover(root, '--base', base, '--target', 'HEAD', '--review')));
+  assert.deepEqual(inventory, {
+    base, target, sourceRange: base + '..' + target,
+    files: [{ id: 1, path: 'changes1.txt' }, { id: 2, path }],
+  });
+  const selected = JSON.parse(expectSuccess(discover(root, ...range, '--review-file', '2')));
+  assert.equal(selected.path, path);
+  assert.match(selected.patch, /Visible product change/);
+  assert.doesNotMatch(JSON.stringify(selected), /Unrelated content|Commit prose/);
+  expectFailure(discover(root, ...range, '--review', '--patch'), /one output mode/);
+  expectFailure(discover(root, ...range, '--review-file', '3'), /file number/);
+  expectFailure(discover(root, '--base', base, '--target', 'HEAD', '--review-file', '1'), /full commit/);
+});
+
+test('review does not expand a former file into a whole directory', (t) => {
+  const { root, git, write, commit, base } = repoFixture(t);
+  git('rm', '--quiet', 'settings.txt');
+  mkdirSync(join(root, 'settings.txt'));
+  write('settings.txt/current.txt', 'Current settings\n');
+  const target = commit('Move settings');
+  const range = ['--base', base, '--target', target, '--review-file'];
+  expectFailure(discover(root, ...range, '1'), /directory/);
+  assert.match(JSON.parse(expectSuccess(discover(root, ...range, '2'))).patch, /Current settings/);
+});
