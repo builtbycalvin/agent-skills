@@ -5,7 +5,7 @@ import { devNull } from 'node:os';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
-const usage = 'Usage: node discover.mjs --repo <root> --base <ref> --target <ref> [--patch]';
+const usage = 'Usage: node discover.mjs --repo <root> --base <ref> --target <ref> [--review | --review-file <number> | --patch]';
 
 function readOptions(args) {
   const { values, tokens } = parseArgs({
@@ -16,6 +16,8 @@ function readOptions(args) {
       base: { type: 'string' },
       target: { type: 'string' },
       patch: { type: 'boolean' },
+      review: { type: 'boolean' },
+      'review-file': { type: 'string' },
     },
   });
 
@@ -26,6 +28,9 @@ function readOptions(args) {
   }
   for (const name of ['repo', 'base', 'target']) {
     if (!values[name]) throw new Error(`Missing --${name}`);
+  }
+  if (['review', 'review-file', 'patch'].filter(name => seen.has(name)).length > 1) {
+    throw new Error('Choose one output mode');
   }
   return values;
 }
@@ -103,7 +108,7 @@ function listCommits(repo, sourceRange) {
 }
 
 function main(args) {
-  const { repo, base: baseRef, target: targetRef, patch } = readOptions(args);
+  const { repo, base: baseRef, target: targetRef, patch, review, 'review-file': file } = readOptions(args);
   if (gitOutput(repo, ['rev-parse', '--is-inside-work-tree', '--show-prefix']) !== 'true\n\n') {
     throw new Error('--repo must be the root of a Git working tree');
   }
@@ -121,10 +126,31 @@ function main(args) {
     return;
   }
 
-  const commits = listCommits(repo, sourceRange);
   const changedPaths = gitOutput(repo, [...diffOptions, '--name-only', '-z', base, target, '--'])
     .split('\0')
     .filter(Boolean);
+  if (review || file !== undefined) {
+    // Stable IDs keep repository filenames out of follow-up shell commands.
+    changedPaths.sort();
+    const range = { base, target, sourceRange };
+    if (review) {
+      const files = changedPaths.map((path, index) => ({ id: index + 1, path }));
+      process.stdout.write(JSON.stringify({ ...range, files }) + '\n');
+      return;
+    }
+    if (baseRef !== base || targetRef !== target) throw new Error('Use the full commit IDs from --review');
+    const path = changedPaths[Number(file) - 1];
+    if (!/^[1-9]\d*$/.test(file) || !path) throw new Error('Choose a file number from --review');
+    // A literal Git path also matches descendants when a file becomes a directory.
+    if (changedPaths.some(other => other.startsWith(path + '/'))) {
+      throw new Error('File and directory share this path. Review the individual entries separately.');
+    }
+    const selected = gitOutput(repo, [...diffOptions, '--patch', base, target, '--', ':(literal)' + path]);
+    process.stdout.write(JSON.stringify({ ...range, path, patch: selected }) + '\n');
+    return;
+  }
+
+  const commits = listCommits(repo, sourceRange);
   process.stdout.write(`${JSON.stringify({ base, target, sourceRange, commits, changedPaths }, null, 2)}\n`);
 }
 
