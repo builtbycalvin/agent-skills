@@ -84,6 +84,12 @@ Read [release-copy.md](release-copy.md) for release-copy requests, App Store sta
 
 ## Build and execute
 
+Inspect repository release instructions, package scripts, wrappers and build phases before choosing a command. Prefer the repository's required workflow. List its actual effects before running it, including symbol uploads, commits, group assignments and submissions. A command named archive can upload symbols. For a no-upload trial, skip every command with upload effects, including post-archive hooks, unless a verified offline mode disables them. Report what could not be tested.
+
+Keep a project-owned archive and its checks together. Do not rearchive, repeat hooks or redistribute after a wrapper completes those steps. Verify the resulting build and any required repository state independently. If a wrapper depends on the default profile, verify it honors a process-scoped ASC_PROFILE or uses the intended profile already. Never switch the machine default. If a required wrapper is absent, report the missing dependency instead of substituting a different deployment path.
+
+For a generic export, check the repository's ExportOptions.plist and use local export. Reject a mismatched team or an upload destination before archiving. On Macs with only Command Line Tools selected, set DEVELOPER_DIR for the process to the verified full Xcode developer directory.
+
 For lanes that can change tracked state, follow [repository.md](repository.md). Before archiving, verify App Store Connect access for the exact target and resolve the Git destination, permissions, and review workflow when a PR is required. State the app, version, build, source commit, release destination, PR target, and required checks. When a release PR is required, verify it through review and checks before upload. After App Store Connect readback, merge that verified PR.
 
 For a reused artifact, first prove its exact build source and release commit from the archive, release PR, or matching build tag. Stop if build provenance cannot be established.

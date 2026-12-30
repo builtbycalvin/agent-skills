@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, copyFileSync } from "node:fs";
+import { mkdirSync, readFileSync, copyFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { clean, git, requireThat } from "./machine.mjs";
 
@@ -128,6 +128,25 @@ function android(r, { repo, config, env }, dir, stage) {
   return { bundle, blocked: draft, track: "internal", rollout: draft ? "draft" : "completed" };
 }
 
+export function localExportFlags(repo, dir, teamId) {
+  const source = join(repo, "ExportOptions.plist");
+  const stat = lstatSync(source, { throwIfNoEntry: false });
+  if (!stat) return ["--team-id", teamId];
+  requireThat(stat.isFile(), "Expected regular ExportOptions.plist");
+  const snapshot = join(dir, "ExportOptions.plist");
+  copyFileSync(source, snapshot);
+  const options = decode(
+    run(repo, {}, "/usr/bin/plutil", ["-convert", "json", "-o", "-", snapshot]),
+  );
+  requireThat(
+    (options.destination ?? "export") === "export" &&
+      (!options.teamID || options.teamID === teamId) &&
+      ["app-store-connect", "app-store"].includes(options.method),
+    "ExportOptions.plist must export locally for the selected App Store team",
+  );
+  return ["--export-options", snapshot];
+}
+
 export function deliver(r, target, profile, dir, stage) {
   validateRequest(r);
   const { repo, config, ios, signing, env } = target;
@@ -192,6 +211,7 @@ export function deliver(r, target, profile, dir, stage) {
     );
     ipa = archive.ipa;
   } else {
+    const exportFlags = localExportFlags(repo, dir, profile.teamId);
     stage("generate project and sign archive");
     if (x.generator) run(repo, base, "xcodegen", ["generate", "--spec", x.generator.spec]);
     clean(repo, r.commit);
@@ -244,17 +264,7 @@ export function deliver(r, target, profile, dir, stage) {
       run(repo, hookEnv, join(repo, hook), [archive]);
     }
     stage("export signed IPA");
-    asc(
-      "xcode",
-      "export",
-      "--archive-path",
-      archive,
-      "--ipa-path",
-      ipa,
-      "--team-id",
-      profile.teamId,
-      ...flags,
-    );
+    asc("xcode", "export", "--archive-path", archive, "--ipa-path", ipa, ...exportFlags, ...flags);
   }
   stage("verify IPA identity");
   const entries = run(repo, base, "/usr/bin/unzip", ["-Z1", ipa])

@@ -48,7 +48,7 @@ test("only complete build-scoped membership distinguishes missing from already a
 
 import childProcess from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deliver } from "./delivery.mjs";
@@ -117,4 +117,76 @@ test("a project archive is uploaded only after the archived tree and exported IP
   build = r.build;
   assert.equal(attempt(3).buildId, "receipt");
   assert.equal(uploads, 1);
+});
+
+test("Xcode honors local export settings and refuses upload destinations before archiving", (t) => {
+  const repo = mkdtempSync(join(tmpdir(), "export-settings-"));
+  const original = childProcess.execFileSync;
+  t.after(() => {
+    childProcess.execFileSync = original;
+    syncBuiltinESMExports();
+    rmSync(repo, { recursive: true, force: true });
+  });
+  const id = "org.example.demo";
+  const target = {
+    repo,
+    config: { id, driver: "xcode" },
+    ios: {
+      appId: "42",
+      xcode: { project: "Demo.xcodeproj", scheme: "Demo", configuration: "Release" },
+    },
+    signing: {},
+    env: {},
+  };
+  const plist = join(repo, "ExportOptions.plist");
+  let options = { teamID: "DEMO", destination: "upload", method: "app-store-connect" };
+  writeFileSync(plist, JSON.stringify(options));
+  let archives = 0;
+  let flags;
+  childProcess.execFileSync = (cmd, args) => {
+    if (cmd === "/usr/bin/git") return args.includes("status") ? "" : r.commit;
+    if (cmd === "/usr/bin/plutil")
+      return JSON.stringify(
+        args.includes("ApplicationProperties")
+          ? {
+              Team: "DEMO",
+              CFBundleIdentifier: id,
+              CFBundleVersion: r.build,
+              CFBundleShortVersionString: r.version,
+            }
+          : options,
+      );
+    assert.equal(cmd, "asc");
+    switch (args.slice(2, 4).join(" ")) {
+      case "apps view":
+        return JSON.stringify({ data: { id: "42", attributes: { bundleId: id } } });
+      case "builds next-build-number":
+        return '{"nextBuildNumber":54}';
+      case "xcode archive":
+        archives++;
+        return "{}";
+      case "xcode export":
+        flags = args;
+        throw Error("stop after inspecting export");
+      default:
+        assert.fail("Unexpected action");
+    }
+  };
+  syncBuiltinESMExports();
+  const attempt = (n) =>
+    deliver(
+      { ...r, repo, key: "ios/" + id },
+      target,
+      { teamId: "DEMO", ascProfile: "example" },
+      join(repo, String(n)),
+      () => {},
+    );
+  assert.throws(() => attempt(1), /ExportOptions/);
+  assert.equal(archives, 0);
+  options.destination = "export";
+  writeFileSync(plist, JSON.stringify(options));
+  assert.throws(() => attempt(2), /asc failed/);
+  assert.equal(archives, 1);
+  assert.ok(flags.includes("--export-options"));
+  assert.ok(!flags.includes("--team-id"));
 });
