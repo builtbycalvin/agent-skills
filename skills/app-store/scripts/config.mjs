@@ -186,7 +186,9 @@ export function doctor(candidate, selector) {
     if (ignored(repo, `${DIRECTORY}/config.json`) || namespaceIgnored(repo, DIRECTORY)) errors.push(`${DIRECTORY}: portable configuration must remain visible to Git`);
     localSafety(ctx, DIRECTORY, errors);
     const config = readJSON(ctx, `${DIRECTORY}/config.json`, errors, globalMissing);
-    const local = readJSON(ctx, `${DIRECTORY}/local.json`, errors, globalMissing);
+    // Missing profiles are reported per app below. Linked apps can inherit theirs.
+    const local = info(path.join(repo, DIRECTORY, 'local.json'))
+      ? readJSON(ctx, `${DIRECTORY}/local.json`, errors, globalMissing) : null;
     if (!config) return baseResult('doctor', repo, errors, globalMissing);
     if (!header(config, 1, `${DIRECTORY}/config.json`, errors, globalMissing, true)) return baseResult('doctor', repo, errors, globalMissing);
     const keys = Object.keys(config.apps); const incompleteness = new Map(keys.map(key => [key, []]));

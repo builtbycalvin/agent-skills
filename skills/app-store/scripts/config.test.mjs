@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, lstatSync, readdirSync, symlinkSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, chmodSync, lstatSync, readdirSync, symlinkSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -171,4 +171,22 @@ test('gitlink namespace is refused without writes', t => {
 test('CLI help and invalid options have the correct exit status', t => {
   const repo = fixture(t); const help = spawnSync(process.execPath, [script, '--help'], { encoding: 'utf8' }); assert.equal(help.status, 0); assert.match(help.stdout, /Offline/);
   const invalid = spawnSync(process.execPath, [script, 'doctor', '--repo', repo, '--unknown', 'DO_NOT_PRINT_ME'], { encoding: 'utf8' }); assert.equal(invalid.status, 1); assert.ok(!invalid.stdout.includes('DO_NOT_PRINT_ME'));
+});
+
+test('a linked app needs no second binding file when the release profile resolves', t => {
+  const repo = fixture(t);
+  linked(repo);
+  const local = path.join(repo, D, 'local.json');
+  rmSync(local);
+  assert.equal(cli(repo).state, 'ready');
+  assert.equal(existsSync(local), false);
+  chmodSync(path.join(repo, '.ios-release/local.json'), 0o644);
+  assert.equal(cli(repo).state, 'conflict');
+});
+
+test('standalone assets still require a local profile', t => {
+  const repo = fixture(t);
+  setup(repo);
+  rmSync(path.join(repo, D, 'local.json'));
+  assert.equal(cli(repo).state, 'incomplete');
 });

@@ -77,7 +77,7 @@ Store machine bindings only in `.app-store-assets/local.json`, mode 0600:
 }
 ```
 
-For linked apps, omit `ascProfile` here and resolve `.ios-release/local.json` by `releaseApp`. If both define it, require agreement. Never switch the active profile. Pass the resolved name as global `asc --profile <name>` for app-scoped reads and writes. Simulator bindings are optional and do not authorize installation or simulator creation.
+For linked apps with no simulator bindings, the entire asset local file is optional. For linked apps, omit `ascProfile` here and resolve `.ios-release/local.json` by `releaseApp`. If both define it, require agreement. Never switch the active profile. Pass the resolved name as global `asc --profile <name>` for app-scoped reads and writes. Simulator bindings are optional and do not authorize installation or simulator creation.
 
 ## Setup and doctor checks
 
