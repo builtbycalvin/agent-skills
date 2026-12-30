@@ -4,7 +4,7 @@ Read [What's New](whats-new.md) and [the iOS archive rules](release-notes.md). R
 
 For TestFlight alone, use only the beta path when testing instructions are requested or useful. Pass the exact build and group. Skip optional copy if evidence is unavailable. Never require store notes, alter in-app content or block distribution on optional copy.
 
-A valid notes check verifies the content and source relationship only. Independently match the requested build number and version to the archived app and the release tree. A later text-only commit or an equivalent merge tree cannot establish binary provenance. If historical copy landed separately, report both commits and the mismatch. Use the verified historical patch for a draft only. Keep the direct-parent and approved-copy requirements for delivery.
+A valid notes check verifies the content and source relationship only. Independently match the requested build number and version to the archived app and the release tree. A later text-only commit or an equivalent merge tree cannot establish binary provenance. If historical copy landed separately after a merge, run the [history check](release-notes.md#verify-historical-copy-landed-after-a-merge) and report the source, merge and notes commits. Use the verified historical patch for a draft only. Keep the direct-parent and approved-copy requirements for delivery.
 
 For a reused artifact, first prove the exact build source and release commit from the archive, release PR or matching build tag. Use that source for discovery and its verified source or release commit for the checker. Keep the synchronized checkout tip separate for Git reconciliation. Never redraft against newer unrelated changes. Stop if build provenance cannot be established.
 

@@ -114,3 +114,15 @@ The first App Store version has no What's New field. Skip the gate only after a 
 | screenshots and previews | Preserve unless explicitly requested. |
 
 Apply ASO principles to the customer decision, not as keyword stuffing. What’s New can improve clarity and conversion but is not an indexed keyword field. A broader listing change should run as an explicit metadata scope with an audit, per-field diff, canonical validation, dry run, approval, write, and exact readback.
+
+## Verify historical copy landed after a merge
+
+When the approved text was committed separately after a merge, compare the archive with the exact notes commit. Use the full source SHA from the note and the full SHA of the commit that saved the text.
+
+```sh
+node scripts/release-notes.mjs history --repo "$root" --app "$key" --version "$version" --source-commit "$source" --notes-commit "$notes"
+```
+
+This requires a two-parent merge whose second parent is the recorded source and whose tree exactly matches that source. The next commit must change only the note, and its contents must match the local archive. The usual locale, policy and range checks still apply.
+
+A successful history check exits zero with `status: historical`, the three commits and `valid: false`. Use it to verify historical text or prepare a draft. Compare published text separately with App Store Connect. Only the normal `check` command can satisfy the release-note delivery gate.

@@ -55,7 +55,24 @@ function isAncestor(repo, base, head) { try { runGit(repo, ['merge-base', '--is-
 function isDirectChild(repo, parent, child) { try { const [commit, ...parents] = runGit(repo, ['rev-list', '--parents', '-n', '1', child]).split(' '); return commit === child && parents.length === 1 && parents[0] === parent; } catch { return false; } }
 function committedFileBlob(repo, commit, relative) { try { return runGit(repo, ['rev-parse', '--verify', '--end-of-options', `${commit}:${relative}`]); } catch { return null; } }
 function committedFileMatches(repo, commit, relative, content, committedBlob = committedFileBlob(repo, commit, relative)) { if (!committedBlob) return false; try { const worktreeBlob = execFileSync('git', ['-C', repo, 'hash-object', `--path=${relative}`, '--stdin'], { input: content, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim(); return committedBlob === worktreeBlob; } catch { return false; } }
-function validateGitEvidence(repo, requestedSourceCommit, frontmatter, archiveRelative, markdown, reasons) {
+function historicalCopy(repo, source, notesCommit, relative, markdown) {
+  if (!SOURCE_COMMIT.test(notesCommit)) return null;
+  const notes = resolveCommit(repo, notesCommit);
+  if (notes !== notesCommit.toLowerCase()) return null;
+  const parents = sha => runGit(repo, ['show', '-s', '--format=%P', sha]).split(' ');
+  const [merge, other] = parents(notes);
+  if (!merge || other) return null;
+  const merged = parents(merge);
+  if (merged.length !== 2 || merged[1] !== source) return null;
+  const tree = sha => runGit(repo, ['rev-parse', sha + '^{tree}']);
+  if (tree(merge) !== tree(source)) return null;
+  const paths = runGit(repo, ['diff', '--ignore-submodules=none', '--no-renames', '--name-only', '-z', merge, notes]);
+  if (paths !== relative + '\0' || !committedFileMatches(repo, notes, relative, markdown)) return null;
+  return { source, merge, notes };
+}
+
+function validateGitEvidence(repo, requestedSourceCommit, frontmatter, archiveRelative, markdown, reasons, notesCommit) {
+  let history;
   const recorded = String(frontmatter.sourceCommit ?? '');
   if (!SOURCE_COMMIT.test(requestedSourceCommit) || !SOURCE_COMMIT.test(recorded)) { addReason(reasons, 'full-source-commit-required'); return; }
   const source = resolveCommit(repo, recorded);
@@ -63,7 +80,10 @@ function validateGitEvidence(repo, requestedSourceCommit, frontmatter, archiveRe
   if (!source) addReason(reasons, 'source-commit-unresolved', recorded);
   if (!requested) addReason(reasons, 'requested-source-commit-unresolved', requestedSourceCommit);
   else if (source) {
-    if (requested === source) {
+    if (notesCommit !== undefined) {
+      if (source === requested) history = historicalCopy(repo, source, notesCommit, archiveRelative, markdown);
+      if (!history) addReason(reasons, 'historical-copy-mismatch', archiveRelative);
+    } else if (requested === source) {
       const committedBlob = committedFileBlob(repo, source, archiveRelative);
       if (committedBlob && !committedFileMatches(repo, source, archiveRelative, markdown, committedBlob)) addReason(reasons, 'release-note-not-in-source-commit', archiveRelative);
     } else if (!isDirectChild(repo, source, requested)) addReason(reasons, 'wrong-source-commit', `${requested} is neither archived source ${source} nor its release commit`);
@@ -81,9 +101,14 @@ function validateGitEvidence(repo, requestedSourceCommit, frontmatter, archiveRe
     if (base === source) addReason(reasons, 'source-range-base-not-distinct', base);
     else if (!isAncestor(repo, base, source)) addReason(reasons, 'source-range-base-not-ancestor', `${base} is not an ancestor of ${source}`);
   }
+  return history;
 }
 
 export function checkReleaseNote(input) {
+  return inspectNote(input);
+}
+
+function inspectNote(input, notesCommit) {
   const repo = repoRoot(input.repo); let configPath = path.resolve(repo, input.config ?? '.ios-release/config.json'); const reasons = []; const version = String(input.version ?? ''); const sourceCommit = String(input.sourceCommit ?? '');
   let config; try { if (input.configValue === undefined) configPath = safeConfigPath(repo, input.config ?? '.ios-release/config.json'); config = parseUniqueJson(input.configValue ?? readFileSync(configPath, 'utf8')); } catch (error) { return result('conflict', [{ code: 'invalid-config', detail: error.message }], { path: configPath }); }
   const checkedConfig = parsePortableConfig(config, repo);
@@ -104,11 +129,44 @@ export function checkReleaseNote(input) {
     if (descriptor !== undefined) closeSync(descriptor);
   }
   const parsed = parseReleaseNote(markdown, archiveRelative); reasons.push(...parsed.errors.map((detail) => ({ code: 'malformed-note', detail }))); const frontmatter = parsed.frontmatter;
-  if (!object(frontmatter)) return result('conflict', reasons, { path: archivePath, parsed }); if (frontmatter.app !== input.app) addReason(reasons, 'wrong-app', `${frontmatter.app ?? '<missing>'} != ${input.app}`); if (frontmatter.marketingVersion !== version) addReason(reasons, 'wrong-version', `${frontmatter.marketingVersion ?? '<missing>'} != ${version}`); validateGitEvidence(repo, sourceCommit, frontmatter, archiveRelative, markdown, reasons);
+  if (!object(frontmatter)) return result('conflict', reasons, { path: archivePath, parsed }); if (frontmatter.app !== input.app) addReason(reasons, 'wrong-app', `${frontmatter.app ?? '<missing>'} != ${input.app}`); if (frontmatter.marketingVersion !== version) addReason(reasons, 'wrong-version', `${frontmatter.marketingVersion ?? '<missing>'} != ${version}`);
+  const history = validateGitEvidence(repo, sourceCommit, frontmatter, archiveRelative, markdown, reasons, notesCommit);
   const expected = target.value.locales; const actual = Array.isArray(frontmatter.locales) ? frontmatter.locales : []; if (frontmatter.sourceLocale !== target.value.sourceLocale) addReason(reasons, 'source-locale-mismatch', `${frontmatter.sourceLocale ?? '<missing>'} != ${target.value.sourceLocale}`); if (new Set(actual).size !== actual.length) addReason(reasons, 'duplicate-locale'); if (JSON.stringify(actual) !== JSON.stringify(expected)) addReason(reasons, 'locale-coverage-mismatch', `${JSON.stringify(actual)} != ${JSON.stringify(expected)}`); const appStoreLocales = Object.keys(parsed.appStore); if (JSON.stringify(appStoreLocales) !== JSON.stringify(expected)) addReason(reasons, 'app-store-section-locale-mismatch', `${JSON.stringify(appStoreLocales)} != ${JSON.stringify(expected)}`); for (const locale of expected) { const text = parsed.appStore[locale]; if (typeof text !== 'string' || text.trim().length === 0) addReason(reasons, 'missing-locale', locale); else { const length = codePointLength(text); if (length > 4000) addReason(reasons, 'over-limit', `${locale} is ${length} characters`); } } const testFlightLocales = Object.keys(parsed.testFlight); if (parsed.sectionPresence.testFlight && (!testFlightLocales.length || testFlightLocales.some((locale) => !expected.includes(locale)))) addReason(reasons, 'testflight-section-locale-mismatch', `${JSON.stringify(testFlightLocales)} is not a nonempty subset of ${JSON.stringify(expected)}`); for (const locale of testFlightLocales) { const text = parsed.testFlight[locale]; if (!text) addReason(reasons, 'empty-testflight-text', locale); else { const length = codePointLength(text); if (length > 4000) addReason(reasons, 'testflight-over-limit', `${locale} is ${length} characters`); } } const promoLocales = Object.keys(parsed.promotionalText); if (target.value.promotionalText === 'preserve' && parsed.sectionPresence.promotionalText) addReason(reasons, 'promotional-text-forbidden-by-policy'); if (target.value.promotionalText === 'suggest' && parsed.sectionPresence.promotionalText && JSON.stringify(promoLocales) !== JSON.stringify(expected)) addReason(reasons, 'promotional-text-locale-mismatch', `${JSON.stringify(promoLocales)} != ${JSON.stringify(expected)}`); for (const locale of promoLocales) { const text = parsed.promotionalText[locale]; if (!text) addReason(reasons, 'empty-promotional-text', locale); else { const length = codePointLength(text); if (length > 170) addReason(reasons, 'promotional-text-over-limit', `${locale} is ${length} characters`); } }
-  if (reasons.length) return result('conflict', reasons, { path: archivePath, parsed }); return result('valid', [], { path: archivePath, archiveRelative, parsed });
+  if (reasons.length) return result('conflict', reasons, { path: archivePath, parsed });
+  if (history) return result('historical', [], { path: archivePath, archiveRelative, parsed, history });
+  return result('valid', [], { path: archivePath, archiveRelative, parsed });
 }
 
 export function renderReleaseNote(note) { const frontmatter = { schemaVersion: 2, app: note.app, marketingVersion: note.marketingVersion, sourceCommit: note.sourceCommit, sourceRange: note.sourceRange, sourceLocale: note.sourceLocale, locales: note.locales }; const lines = ['---', JSON.stringify(frontmatter, null, 2), '---', '', "## App Store What's New", '']; for (const locale of note.locales) lines.push(`### ${locale}`, '', String(note.appStore?.[locale] ?? '').trim(), ''); if (note.testflight && Object.keys(note.testflight).length) { lines.push('## TestFlight What to Test', ''); for (const locale of note.locales) if (note.testflight[locale]) lines.push(`### ${locale}`, '', String(note.testflight[locale]).trim(), ''); } if (note.promotionalText && Object.keys(note.promotionalText).length) { lines.push('## Promotional Text', ''); for (const locale of note.locales) lines.push(`### ${locale}`, '', String(note.promotionalText[locale] ?? '').trim(), ''); } lines.push('## Evidence', '', `Used: ${note.usedChanges ?? 'None'}`, `Skipped: ${note.skippedChanges ?? 'None'}`, ''); return lines.join('\n'); }
-function parseArgs(argv) { const [command, ...rest] = argv; if (command !== 'check') throw new Error('Usage: release-notes.mjs check --repo PATH --app KEY --version VERSION --source-commit SHA [--config PATH]'); const options = {}; for (let index = 0; index < rest.length; index += 1) { const flag = rest[index]; const value = rest[index + 1]; if (flag.startsWith('--') && value && !value.startsWith('--')) { options[flag.slice(2).replaceAll('-', '_')] = value; index += 1; } else throw new Error(`Unknown or incomplete option: ${flag}`); } for (const required of ['repo', 'app', 'version', 'source_commit']) if (!options[required]) throw new Error(`Missing --${required.replaceAll('_', '-')}`); return options; }
-if (process.argv[1] && realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) { try { const options = parseArgs(process.argv.slice(2)); const checked = checkReleaseNote({ repo: options.repo, app: options.app, version: options.version, sourceCommit: options.source_commit, config: options.config }); process.stdout.write(`${JSON.stringify(checked, null, 2)}\n`); if (checked.status !== 'valid') process.exitCode = 1; } catch (error) { process.stdout.write(`${JSON.stringify({ status: 'conflict', state: 'conflict', valid: false, errors: [error.message] }, null, 2)}\n`); process.exitCode = 1; } }
+function parseArgs([command, ...rest]) {
+  if (!['check', 'history'].includes(command)) {
+    throw new Error('Usage: release-notes.mjs check|history --repo PATH --app KEY --version VERSION --source-commit SHA [--notes-commit SHA for history] [--config PATH]');
+  }
+  const options = {};
+  for (let index = 0; index < rest.length; index += 2) {
+    const flag = rest[index];
+    const value = rest[index + 1];
+    if (!flag.startsWith('--') || !value || value.startsWith('--')) throw new Error('Unknown or incomplete option: ' + flag);
+    options[flag.slice(2).replaceAll('_', '-')] = value;
+  }
+  const required = ['repo', 'app', 'version', 'source-commit'];
+  if (command === 'history') required.push('notes-commit');
+  else if (options['notes-commit']) throw new Error('--notes-commit requires history');
+  for (const key of required) if (!options[key]) throw new Error('Missing --' + key);
+  return { command, options };
+}
+
+if (process.argv[1] && realpathSync(path.resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+  try {
+    const { command, options } = parseArgs(process.argv.slice(2));
+    const checked = inspectNote({
+      repo: options.repo, app: options.app, version: options.version,
+      sourceCommit: options['source-commit'], config: options.config,
+    }, options['notes-commit']);
+    process.stdout.write(JSON.stringify(checked, null, 2) + '\n');
+    if (checked.status !== (command === 'history' ? 'historical' : 'valid')) process.exitCode = 1;
+  } catch (error) {
+    process.stdout.write(JSON.stringify({ status: 'conflict', state: 'conflict', valid: false, errors: [error.message] }, null, 2) + '\n');
+    process.exitCode = 1;
+  }
+}
