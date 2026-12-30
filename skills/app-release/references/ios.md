@@ -1,8 +1,3 @@
----
-name: ios-release
-description: "Configure, inspect, prepare, and release iOS apps through one guided entry point. Use for release setup, version selection, builds, TestFlight, App Store staging, App Review submission, metadata scope, or release diagnosis. Routes changing ASC mechanics to the installed asc-* skills."
----
-
 # iOS release
 
 Own the request from repository setup through exact remote readback. Infer the app and release intent from evidence. Ask only when a remaining choice changes the target, version, copy, or allowed effect.
@@ -38,7 +33,7 @@ An explicit internal TestFlight release includes its required release branch, PR
 
 ## Configure a project
 
-Read [configuration.md](references/configuration.md).
+Read [configuration.md](configuration.md).
 
 1. Resolve the Git root. Read repository instructions, canonical project files, generators, and release documentation before generated Xcode output.
 2. From this skill's directory, run `node scripts/config.mjs init --repo <root>`. For V1, run migration in plan mode first. The helper creates the strict tracked and local split without overwriting existing files.
@@ -80,16 +75,16 @@ The checks:
 
 ## Prepare release copy
 
-Read [release-copy.md](references/release-copy.md) for release-copy requests, App Store staging or submission, and TestFlight runs where testing instructions are requested or useful. It loads the paired `whats-new` skill, which owns drafting, localization, promotional text, and the archive check. Setup, status, build-only, and upload-only requests do not initiate content edits.
+Read [release-copy.md](release-copy.md) for release-copy requests, App Store staging or submission, and TestFlight runs where testing instructions are requested or useful. It loads the [What's New workflow](whats-new.md), which owns drafting, localization, promotional text, and the archive check. Setup, status, build-only, and upload-only requests do not initiate content edits.
 
 - An App Store update requires valid, approved notes before staging or submission. Skip this only for a live-confirmed first version.
 - TestFlight never requires store notes, alters in-app content, or waits for optional copy.
 - Routine releases change only `whatsNew`. On every App Store lane, also read the live promotional text and report it as stale when it names an older version, a removed feature, or an expired offer.
-- Description, keywords, subtitle, name, screenshots, and other listing fields require an explicit metadata or ASO intent. When requested, load `app-store-listing` for evidence-backed recommendations and `asc-metadata-sync` for canonical validation and writes.
+- Description, keywords, subtitle, name, screenshots, and other listing fields require an explicit metadata or ASO intent. When requested, load `app-store` for evidence-backed recommendations and `asc-metadata-sync` for canonical validation and writes.
 
 ## Build and execute
 
-For lanes that can change tracked state, follow [repository.md](references/repository.md). Before archiving, verify App Store Connect access for the exact target and resolve the Git destination, permissions, and review workflow when a PR is required. State the app, version, build, source commit, release destination, PR target, and required checks. When a release PR is required, verify it through review and checks before upload. After App Store Connect readback, merge that verified PR.
+For lanes that can change tracked state, follow [repository.md](repository.md). Before archiving, verify App Store Connect access for the exact target and resolve the Git destination, permissions, and review workflow when a PR is required. State the app, version, build, source commit, release destination, PR target, and required checks. When a release PR is required, verify it through review and checks before upload. After App Store Connect readback, merge that verified PR.
 
 For a reused artifact, first prove its exact build source and release commit from the archive, release PR, or matching build tag. Stop if build provenance cannot be established.
 
@@ -108,7 +103,7 @@ Load only the leaf skills needed for changing mechanics:
 | TestFlight groups, beta review, notes, and distribution | `asc-testflight-orchestration` |
 | App Store staging and submission | `asc-release-flow` |
 | Canonical metadata validation and writes | `asc-metadata-sync` |
-| Listing and ASO review when explicitly requested | `app-store-listing` |
+| Listing and ASO review when explicitly requested | `app-store` |
 | Readiness blockers, stuck review, cancellation, or retry | `asc-submission-health` |
 | Signing diagnosis or setup | `asc-signing-setup` |
 | An explicitly requested canonical resumable workflow | `asc-workflow` |

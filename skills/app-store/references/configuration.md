@@ -24,7 +24,7 @@ node scripts/config.mjs doctor --repo /absolute/path/to/app-repository --app app
 
 Both commands print JSON. `init` exits 0 for `initialized`. `doctor` exits 0 for `ready`. Incomplete or conflicting results exit 1. Use `--help` for supported options. `--app` scopes missing-choice reporting to that app; malformed or unsafe configuration remains a conflict across the whole file.
 
-This example shows an existing `ios-release` integration. The app key must exist there. Values are illustrative, not defaults for another app.
+This example shows an existing `app-release` integration. The app key must exist there. Values are illustrative, not defaults for another app.
 
 ```json
 {
@@ -91,7 +91,7 @@ For linked apps, omit `ascProfile` here and resolve `.ios-release/local.json` by
 
 The helper performs deterministic local checks. The agent still verifies actual device support, live locale coverage, credentials, and remote identity when the request needs ASC access. Linked locale differences are reported for reconciliation, without silently rewriting either configuration. Existing release helpers still own `.ios-release`; asset initialization never modifies them.
 
-Prospective `assetRoot` directories may be absent. A configured template or capture-plan file that has not been created produces `incomplete`. Existing paths must have the correct type. Each app needs a distinct, nonoverlapping asset root. For linked apps, doctor reads only the release identity, selector, locale, source-root, and profile fields needed by the asset integration. A linked release app's omitted `sourceRoot` means the repository root, as in `ios-release`. Unrelated release build or TestFlight completeness does not gate asset configuration.
+Prospective `assetRoot` directories may be absent. A configured template or capture-plan file that has not been created produces `incomplete`. Existing paths must have the correct type. Each app needs a distinct, nonoverlapping asset root. For linked apps, doctor reads only the release identity, selector, locale, source-root, and profile fields needed by the asset integration. A linked release app's omitted `sourceRoot` means the repository root, as in `app-release`. Unrelated release build or TestFlight completeness does not gate asset configuration.
 
 Bundle IDs use [Apple's allowed character set](https://developer.apple.com/documentation/BundleResources/Information-Property-List/CFBundleIdentifier). A reverse-DNS naming convention is not an extra local readiness gate. Live app identity still requires ASC evidence before remote effects.
 

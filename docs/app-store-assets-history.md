@@ -1,6 +1,6 @@
 # App Store assets: implementation and verification record
 
-This is a dated build history for maintainers. The skill does not load it.
+This is a dated build history for maintainers. Its original skill names and command paths reflect the runs recorded below. The workflows now live in `skills/app-store`, and the release skill is `app-release`. The skill does not load this history.
 
 ## Scope and decisions
 
@@ -73,7 +73,7 @@ The complete repository command `node --test skills/*/scripts/*.test.mjs` passed
 
 ## Real device bezels
 
-A kardfolio 3.0.0 run on 2026-12-01 produced screenshots in a drawn frame, and the user rejected them. Real Apple bezels became the default. Before this change the bezel rule had one copy, in production.md, and no script. The bezels themselves sat in one repository's ignored folder, so no other repository could reuse them.
+A screenshot review on 2026-12-01 led to using real Apple bezels by default. Before this change the bezel rule had one copy, in production.md, and no script. The bezels themselves sat in one repository's ignored folder, so no other repository could reuse them.
 
 `scripts/bezels.mjs` now owns bezel lookup: the machine-wide store `~/.local/share/app-store-assets/bezels/`, then installed Koubou frames, then a `missing` result that names the Apple download. It never downloads and never opens a disk image. `references/bezels.md` owns the store index, the license steps, the git rule, and the mask composition technique. No config field was added; templates name a device key.
 

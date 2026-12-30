@@ -83,7 +83,7 @@ Staleness check: on every App Store lane, read the live `promotionalText` for ev
 
 ## Approval and gate
 
-Use the tracked .ios-release/config.json app policy and write approved content to `<archiveDirectory>/<marketingVersion>.md`. Keep both skills installed as siblings for the shared portable configuration parser. For standalone tracked edits follow the sibling ios-release references/repository.md synchronization rules. Run from whats-new before editing and after writing:
+Use the tracked .ios-release/config.json app policy and write approved content to `<archiveDirectory>/<marketingVersion>.md`. For standalone tracked edits follow [repository reconciliation](repository.md). Run from the app-release directory before editing and after writing:
 
 ```sh
 node scripts/release-notes.mjs check --repo "$root" --app "$key" --version "$version" --source-commit "$sha"

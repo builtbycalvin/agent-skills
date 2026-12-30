@@ -58,7 +58,7 @@ A reusable template defines output variants, text slots, font rules, colors, scr
 
 1. Resolve the exact source revision, build, bundle ID, intended app experience, and capture device/runtime. Record whether the build is a prototype, simulator, or shipping-equivalent build.
 2. Inspect existing capture fixtures and flows. Use sanitized deterministic data and real supported features. Do not use personal accounts or private content in marketing exports.
-3. Reuse `asc-shots-pipeline` for plan-driven screenshot capture. Resolve the scheme and any generator through `ios-release` discovery or canonical project files. Keep pipeline upload disabled.
+3. Reuse `asc-shots-pipeline` for plan-driven screenshot capture. Resolve the scheme and any generator through `app-release` discovery or canonical project files. Keep pipeline upload disabled.
 4. Use an explicit simulator UDID for each independent capture. Keep UDIDs in local bindings. Shared simulator state requires serialized work. Do not change or erase a user's device to obtain clean captures.
 5. Confirm the app's rendered language, region, layout direction, orientation, and loaded content. A launch flag or successful screenshot command does not prove the selected language rendered.
 6. Capture all chosen phone/tablet/Duo variants whose UI differs. Review Duo inner and outer layouts rather than cropping a conventional iPhone capture. Inspect both supported orientations when selected.

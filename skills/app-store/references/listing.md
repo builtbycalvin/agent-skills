@@ -1,8 +1,3 @@
----
-name: app-store-listing
-description: "Diagnose and improve an App Store product page from App Store Connect analytics: find the weak funnel stage (impressions, product page views, downloads) by source and territory, propose evidence-backed changes to name, subtitle, keywords, description, promotional text, and creative, and measure the result. Also runs an app-agnostic weekly monitor for scheduled tasks. Use for ASO, listing optimization, conversion or impression questions, and listing monitoring. Not for routine release copy (ios-release) or producing media (app-store-assets)."
----
-
 # App Store listing
 
 Decide what on the product page to change, why, and whether it worked. Every proposal names the funnel stage it targets, the evidence, and the metric it should move.
@@ -18,8 +13,8 @@ analytics -> snapshot -> compare -> weak stage -> fields -> proposal -> approval
 | Work | Owner |
 | --- | --- |
 | Funnel diagnosis, listing proposals, measurement, monitoring | this skill |
-| What's New and promotional text for a release; version staging and submission | `ios-release` |
-| Screenshots, previews, header and search creative production | `app-store-assets` |
+| What's New and promotional text for a release; version staging and submission | `app-release` |
+| Screenshots, previews, header and search creative production | [Asset workflow](assets.md) |
 | Keyword research and competitor gaps | `asc-aso-audit` |
 | Validating and writing listing fields | `asc-metadata-sync` |
 
@@ -35,7 +30,7 @@ Hand a proposal to its owner instead of performing the write here. Load an owner
 
 Analytics requests, listing writes, and creative uploads are separate effects. A monitor never writes to App Store Connect, never opens an issue in a tracker the user did not name, and never applies a proposal.
 
-Run the script commands below from this skill's directory. `node scripts/listing.mjs <command> --help` prints the flags. Use absolute paths outside the skill for data and output files.
+Run the script commands below from the `app-store` skill directory. `node scripts/listing.mjs <command> --help` prints the flags. Use absolute paths outside the skill for data and output files.
 
 ## Set up an app
 

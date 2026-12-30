@@ -131,6 +131,6 @@ function main(args) {
 try {
   main(process.argv.slice(2));
 } catch (error) {
-  process.stderr.write(`whats-new: ${error.message}\n${usage}\n`);
+  process.stderr.write(`app-release: ${error.message}\n${usage}\n`);
   process.exitCode = 1;
 }

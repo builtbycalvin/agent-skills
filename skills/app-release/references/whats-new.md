@@ -1,8 +1,3 @@
----
-name: whats-new
-description: "Prepare or review What's New, changelogs, in-app release highlights, localized App Store Connect and Google Play release notes, and TestFlight or beta testing instructions from verified Git changes. Use for web, iOS and Android, standalone or during ios-release."
----
-
 # What's New
 
 Own discovery, editorial decisions, localization, visual preparation and the approved content archive. Delivery belongs to the release workflow. Never publish, upload, submit, distribute, tag, change live configuration or assume approval. Respect explicit holds. A draft or preview request alone permits no tracked changes. Commit only within repository and user authority.
@@ -10,7 +5,7 @@ Own discovery, editorial decisions, localization, visual preparation and the app
 ## Choose scope
 
 1. Read repository instructions, product vocabulary, design rules, release policy, existing archives and any `docs/whats-new.md`. Identify the app and supported clients from manifests and actual routes, catalogs and presentation code. Check for multiple apps. Resolve ambiguity before writing.
-2. Default a general request to a proposal across detected destinations. Restrict an explicit target to that target. When called by `ios-release`, inherit its exact app, version, source, build identity, lane and permitted effects. Do not call it back. Never modify web or Android during an iOS release. Flag cross-platform coupling that prevents a safe isolated edit.
+2. Default a general request to a proposal across detected destinations. Restrict an explicit target to that target. During an iOS release, inherit its exact app, version, source, build identity, lane and permitted effects. Do not call it back. Never modify web or Android during an iOS release. Flag cross-platform coupling that prevents a safe isolated edit.
 3. Determine a separate range per destination. For each store, use the latest successfully published version for that platform and track mapped to its shipped commit. For beta, prefer the prior distributed build for the target group. For each in-app surface and web changelog use its own last announced entry and covered commit. A previous skipped announcement keeps accumulating changes. Never infer publication from an upload, newest tag or dated draft. Honor an explicit comparison range and label it when it cannot establish a release baseline.
 4. Pin the target to the exact candidate commit or supplied build source. Verify ancestry. For missing or conflicting evidence, investigate release records and tags, then show the uncertainty and ask only for the unresolved boundary. Continue independent destinations. For a confirmed first release use verified initial capabilities where appropriate. Never invent an earlier release.
 
@@ -29,6 +24,6 @@ Build one working list of outcomes with supporting paths and lines, eligible pla
 
 ## Prepare and return
 
-- Follow [destinations](references/destinations.md) for wording, archive paths and review. For iOS store or beta work also read [iOS release notes](references/release-notes.md). Use [visual guidance](references/visual.md) for existing in-app and rich web presentations.
+- Follow [destinations](destinations.md) for wording, archive paths and review. For iOS store or beta work also read [iOS release notes](release-notes.md). Use [visual guidance](visual.md) for existing in-app and rich web presentations.
 - Return per-destination decisions, immutable ranges, proposed localized text, supporting evidence, exclusions, verification and any unresolved issues. Show relevant rendered previews with the copy in one approval request. Reuse prior approval only for unchanged, verified content and scope. A valid file alone cannot prove approval.
 - After approval, persist only authorized outputs, verify them against the reviewed content and return paths and validation results to the caller. Leave release commits and delivery to the caller. Report skipped destinations explicitly.

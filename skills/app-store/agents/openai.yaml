@@ -1,0 +1,8 @@
+interface:
+  display_name: "App Store"
+  short_description: "Improve listings and create reusable App Store assets"
+  default_prompt: "Use $app-store to diagnose or improve an App Store listing, or prepare and review its creative assets."
+policy:
+  products:
+    - CODEX
+  allow_implicit_invocation: true

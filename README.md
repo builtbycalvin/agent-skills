@@ -57,77 +57,29 @@ existing automatic build, release, and deployment jobs triggered by the merge.
 Narrower instructions and repository protections still apply. Automatic skill
 selection does not add authority. A queued merge is not a completed merge.
 
-## What's New
+## App Release
 
-[whats-new](skills/whats-new/SKILL.md) checks actual Git diffs and platform availability
-before preparing localized web, iOS, Android, store and beta announcements.
-It preserves product-specific presentation and owns the iOS archive validator.
-Use `$whats-new` in Codex or `/whats-new` in Claude Code. Install both skills
-together for iOS so the validator can import the shared configuration parser.
+[app-release](skills/app-release/SKILL.md) handles iOS releases, Android internal
+testing, beta instructions and release notes for apps and the web. It checks
+the shipped source, preserves existing archives and can run a prepared build
+on a logged-in Mac after the agent disconnects. See [Mac setup and recovery](skills/app-release/references/mac.md).
+
+## App Store
+
+[app-store](skills/app-store/SKILL.md) handles listing analytics, conversion,
+screenshots, previews and creative uploads. The weekly monitor keeps its
+existing state. Update any scheduled command to use `app-store/scripts/listing.mjs`.
+
+## Migrating
+
+Install both skills together. Update agent instructions that name `ios-release`
+or `whats-new` to use `app-release`. Replace `app-store-assets` and
+`app-store-listing` invocations with `app-store`. Retire the old installations
+after checking local edits and scheduled tasks. Keep existing project configuration,
+`docs/whats-new.md`, archives and asset directories in place.
 
 ```sh
-npx skills add builtbycalvin/agent-skills -g --skill whats-new ios-release -a codex claude-code
-```
-
-Move project-specific instructions into `docs/whats-new.md` before retiring
-same-name local skills and their aliases. Keep existing archives in place.
-
-## iOS Release
-
-[ios-release](skills/ios-release/SKILL.md) configures, inspects, prepares, and
-releases iOS apps through one entry point. It keeps portable policy in tracked
-`.ios-release/config.json`, keeps the ASC profile binding in ignored
-`.ios-release/local.json`, resolves the app and version, and automatically uses
-`whats-new` for App Store and optional TestFlight copy.
-
-It never stores credentials or standing release authority. Exact release
-requests authorize their stated TestFlight or App Store lane. An explicit
-internal TestFlight release also authorizes its release PR. When a release
-changes tracked state, the skill commits the exact archived tree on a release
-branch. It uses `finish-pr` to verify the PR before upload and merge it after
-App Store Connect readback.
-Git tags, tag pushes, and GitHub releases remain separate effects.
-
-## App Store Assets
-
-[app-store-assets](skills/app-store-assets/SKILL.md) configures and coordinates
-app-agnostic screenshots, app preview videos, product page headers, and search
-creative assets. It reuses installed ASC skills for capture, validation, upload,
-and placement mechanics. Portable asset policy stays separate from ignored
-machine bindings and run state. A local bundle helper detects changes after review.
-Device framing uses real Apple bezels from one machine-wide store, resolved by
-device key and never committed.
-
-The skill includes offline `init` and `doctor` commands for consistent repository
-setup and validation. Run them from the skill directory with `--repo` pointing to
-the app repository. See the [configuration contract](skills/app-store-assets/references/configuration.md).
-
-```text
-$app-store-assets configure this repository for App Store asset production.
-$app-store-assets prepare a local screenshot and header bundle for review.
-```
-
-Routine `ios-release` runs preserve assets. Asset upload, assignment, review, and
-publication require their stated scope. The skill documents browser/manual
-fallbacks and does not claim that an upload proves storefront publication.
-
-## App Store Listing
-
-[app-store-listing](skills/app-store-listing/SKILL.md) diagnoses a product page
-from App Store Connect analytics. It turns the standard Discovery and Engagement
-and Downloads reports into funnel snapshots by source and territory, compares
-them with a volume floor and a significance test, and maps each weak stage to the
-listing fields that drive it. Proposals go to their owners: `whats-new` for
-release copy, `app-store-assets` for media, and the ASC skills for keywords and
-field writes.
-
-The `monitor` command is app-agnostic. Schedule one weekly task per app with
-that app's ID, profile, and analytics request; it exits 0 when quiet and 3 when
-it has findings. It never writes to App Store Connect.
-
-```text
-$app-store-listing why did conversion drop last week?
-$app-store-listing propose subtitle and screenshot changes from the funnel.
+npx skills add builtbycalvin/agent-skills -g --skill app-release app-store -a codex claude-code
 ```
 
 ## Prerequisites
@@ -158,16 +110,16 @@ npx skills@latest add builtbycalvin/agent-skills -g
 Configure an iOS app repository for releases:
 
 ```text
-$ios-release configure this repository for releases.
+$app-release configure this repository for releases.
 ```
 
 Release the configured app to an exact destination:
 
 ```text
-$ios-release release this app to the internal TestFlight group.
+$app-release release this app to the internal TestFlight group.
 ```
 
-`ios-release` recommends a marketing version when one is not supplied and asks
+`app-release` recommends a marketing version when one is not supplied and asks
 for confirmation before changing it. App Store staging and submission require
 approved release notes for updates; TestFlight does not. It uses installed ASC
 skills for current CLI mechanics and does not persist credentials or release
