@@ -104,3 +104,26 @@ test('doctor rejects shared profile bindings but accepts owner-read-only binding
   await chmod(file, 0o400);
   assert.equal((await doctor(root)).state, 'ready');
 });
+
+for (const command of ['init', 'migrate']) {
+  test(command + ' preserves stricter profile permissions on rerun', async () => {
+    const root = await repo();
+    const file = path.join(root, '.ios-release/local.json');
+    if (command === 'migrate') {
+      await mkdir(path.dirname(file));
+      await writeFile(path.join(root, '.ios-release/context.json'), JSON.stringify({
+        schemaVersion: 1, defaultApp: 'app', apps: { app: { ...app(), ascProfile: 'team' } },
+      }));
+    }
+    const apply = async () => {
+      if (command === 'init') await init(root);
+      else assert.equal((await migrate(root, 'apply')).state, 'migrated');
+    };
+    await apply();
+    for (const [before, after] of [[0o644, 0o600], [0o400, 0o400]]) {
+      await chmod(file, before);
+      await apply();
+      assert.equal((await stat(file)).mode & 0o777, after);
+    }
+  });
+}

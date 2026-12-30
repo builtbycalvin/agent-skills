@@ -47,7 +47,7 @@ node scripts/config.mjs doctor --repo /absolute/path/to/repository [--app app-ke
 ```
 
 `init` creates only missing files. It never overwrites existing configuration,
-does not broad-ignore `.ios-release`, and creates `local.json` with mode 0600.
+does not broad-ignore `.ios-release`, and creates `local.json` with mode 0600. Setup and migration strip excess permissions without adding write access to an existing read-only binding.
 The portable file may be untracked, but Git must be able to see it. `doctor`
 checks both JSON documents, the strict whitelist, Git visibility, tracked local
 files, unknown and secret-shaped fields, selector collisions, relative paths,
