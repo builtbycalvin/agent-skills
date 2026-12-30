@@ -50,9 +50,24 @@ Omit unused platforms. For iOS, restore the Apple team key file and a JSON file 
 
 - `xcode` runs the configured XcodeGen project generator if present, ASC archive, ordered postArchive hooks, and export. The runner snapshots the repository root ExportOptions.plist if present. It checks for a local App Store export and rejects a conflicting team before archiving. Without a plist it generates local export options for the configured team. Keep all required hooks in the repository. A configured symbols hook receives POSTHOG_CLI_DOTENV_FILE. Its file must contain just POSTHOG_CLI_PROJECT_ID, POSTHOG_CLI_HOST and POSTHOG_CLI_API_KEY, mode 600. The hook must verify the intended project and fail on upload errors.
 - `package` delegates generation, signing, all symbol uploads and export to `bun run ios:archive -- --version VERSION --build BUILD`. It must use the configured signing and symbol locations itself and emit JSON with commit, tree, ipa and dsyms on stdout. A `git:` dotenv path is relative to the common Git directory. Omit symbols only if the app has no such requirement.
+- `ios-scripts` supports the reviewed `scripts/ios.sh deploy --skip-group` contract below. Set `scripts` to the shared checkout path and `scriptsCommit` to its reviewed full Git SHA in the private iOS profile. Check both repositories before changing the pin.
 - `manual` disables unattended iOS execution for a repository with a dedicated deploy procedure.
 
 The Android adapter requires a reviewed Bun project with literal Kotlin applicationId, versionName and versionCode, an `android:bundle` script and an `android:upload --bundle PATH --notes TEXT` script restricted to Play internal testing. The project module apps/android/upload.ts must export packageName and readBundle(path) with versionCode. The uploader must check the certificate and duplicate codes, commit the edit and read back the track, reporting “Version code N is rolled out to internal testing.” or “version code N is a draft release”. A draft needs manual rollout. Preserve the AAB with its R8 mapping. Signing, Play credentials and any required symbol uploads belong to the project scripts. Enroll the optional owner-only helper with mode 700. Use the normal project workflow for other contracts.
+
+## Project wrapper with a build bump
+
+Use only with the reviewed Bash 4+ wrapper, tracked XcodeGen project and no symbol hooks. The wrapper must honor the selected ASC profile, use a local App Store export and support skipping group assignment. Install the repository-pinned XcodeGen, jq and GitHub CLI. Authenticate gh for the private repository. Configure a local Git identity. Confirm the release configuration builds and follow project checks before queueing.
+
+Use the existing marketing version and the next build above both the project and Apple. Run this read-only background check first.
+
+```sh
+node scripts/release.mjs start example demo ios check "$sha" "$version" "$build"
+```
+
+The check verifies the app, internal group, clean main revision against GitHub, successful Quality result and successful database deployment at the latest first-parent change to supabase/migrations. It never starts the wrapper. Use the internal command below only when authorized to upload, distribute and make a local release commit.
+
+The worker runs the wrapper in a private clone of main. It checks the exported IPA and both tracked build-number changes before upload, then verifies processing and handles group assignment once. The original checkout remains unchanged. Reconcile the local commit from the receipt's checkout using the project release process. Nothing pushes automatically. On interruption inspect `artifacts/release.ipa.upload` in the job directory. A started upload has an uncertain outcome. A confirmed upload can still need a local commit or group assignment. Always verify Apple before retrying.
 
 ## Check and run
 

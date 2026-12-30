@@ -110,7 +110,7 @@ export function target(p, app, platform) {
     "ASC profile mismatch",
   );
   requireThat(
-    ["xcode", "package"].includes(config.driver),
+    ["xcode", "package", "ios-scripts"].includes(config.driver),
     "Use repository deployment instructions. Background driver disabled",
   );
   const path = file(p.signing);
@@ -121,6 +121,25 @@ export function target(p, app, platform) {
     "Invalid signing configuration",
   );
   ownerFile(signing.keyPath);
+  if (config.driver === "ios-scripts") {
+    const scripts = realpathSync(file(config.scripts));
+    for (const path of [
+      "scripts/ios.sh",
+      "scripts/app.config.sh",
+      "ExportOptions.plist",
+      "project.yml",
+    ])
+      needed(join(repo, path));
+    needed(join(scripts, "lib/deploy.sh"));
+    requireThat(
+      /^[a-f0-9]{40}$/.test(config.scriptsCommit) &&
+        !config.symbols &&
+        !ios.xcode.postArchive?.length,
+      "Expected pinned ios-scripts and no external hooks",
+    );
+    clean(scripts, config.scriptsCommit);
+    return { repo, config, ios, signing, env, scripts };
+  }
   if (config.driver === "package") {
     requireThat(
       json(join(repo, "package.json")).scripts?.["ios:archive"],

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, copyFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
+import { checkWrapper } from "./ios-scripts.mjs";
 import { clean, git, requireThat } from "./machine.mjs";
 
 function run(repo, env, command, args, input) {
@@ -37,8 +38,8 @@ export function validateRequest(r) {
   );
   if (r.platform === "ios") {
     requireThat(
-      ["upload", "internal"].includes(r.lane) && r.notes === undefined,
-      "Expected upload or internal with no notes",
+      ["upload", "internal", "check"].includes(r.lane) && r.notes === undefined,
+      "Expected upload, internal or check with no notes",
     );
   } else {
     requireThat(
@@ -158,6 +159,8 @@ export function deliver(r, target, profile, dir, stage) {
   mkdirSync(dir, { mode: 0o700 });
   if (r.platform === "android") return android(r, target, dir, stage);
 
+  const wrapper = config.driver === "ios-scripts";
+  requireThat(wrapper || r.lane !== "check", "Check requires ios-scripts");
   const { symbolFile, ...base } = env;
   const asc = (...args) =>
     run(repo, base, "asc", ["--profile", profile.ascProfile, ...args, "--output", "json"]);
@@ -175,7 +178,7 @@ export function deliver(r, target, profile, dir, stage) {
     "Build number already observed. Reconcile Apple uploads first",
   );
   let group;
-  if (r.lane === "internal") {
+  if (r.lane === "internal" || r.lane === "check") {
     const groups = ios.testflight?.internalGroups;
     requireThat(groups?.length === 1, "Expected a single configured internal group");
     group = groups[0].id;
@@ -188,7 +191,73 @@ export function deliver(r, target, profile, dir, stage) {
   let ipa = join(dir, "release.ipa");
   const x = ios.xcode;
   const hooks = x.postArchive ?? [];
-  if (config.driver === "package") {
+  let checkout, releaseCommit, checks;
+  if (wrapper) {
+    stage("verify project wrapper, Quality and database deployment");
+    localExportFlags(repo, dir, profile.teamId);
+    checks = checkWrapper(r, target, next, group, (cmd, args) => run(repo, base, cmd, args));
+    if (r.lane === "check") return { ...checks, group, next, readOnly: true };
+    checkout = join(dir, "main");
+    git(
+      repo,
+      "clone",
+      "--quiet",
+      "--local",
+      "--no-hardlinks",
+      "--single-branch",
+      "--branch",
+      "main",
+      repo,
+      checkout,
+    );
+    clean(checkout, r.commit);
+    for (const identity of ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"])
+      git(checkout, "var", identity);
+    clean(target.scripts, config.scriptsCommit);
+    stage("project build, verified IPA upload and local build commit");
+    try {
+      run(
+        checkout,
+        {
+          ...base,
+          IOS_SCRIPTS_DIR: target.scripts,
+          NODE_BIN: process.execPath,
+          EXPECTED_PROFILE: profile.ascProfile,
+          EXPECTED_APP: ios.appId,
+          EXPECTED_ID: config.id,
+          EXPECTED_BUILD: r.build,
+          EXPECTED_VERSION: r.version,
+          EXPECTED_TEAM: profile.teamId,
+          EXPECTED_COMMIT: r.commit,
+          EXPECTED_PROJECT: x.project,
+          SAVED_IPA: ipa,
+          SIGN_PATH: signing.keyPath,
+          SIGN_ID: signing.keyId,
+          SIGN_ISSUER: signing.issuerId,
+        },
+        "bash",
+        ["-c", 'source "$1"', "scripts/ios.sh", join(import.meta.dirname, "deploy-wrapper.sh")],
+      );
+    } catch (error) {
+      const marker = ipa + ".upload";
+      if (!lstatSync(marker, { throwIfNoEntry: false }))
+        throw new Error("Wrapper stopped before upload. Inspect " + checkout);
+      throw new Error(
+        readFileSync(marker, "utf8").trim() === "confirmed"
+          ? "Upload confirmed. Check local commit in " +
+            checkout +
+            " and internal group before retrying"
+          : "Upload outcome unknown. Reconcile the exact build with Apple before retrying",
+      );
+    }
+    stage("verify local commit after upload");
+    releaseCommit = git(checkout, "rev-parse", "HEAD");
+    clean(checkout, releaseCommit);
+    requireThat(
+      git(checkout, "rev-parse", "HEAD^") === r.commit,
+      "Check uploaded build and wrapper commit before retrying",
+    );
+  } else if (config.driver === "package") {
     requireThat(!hooks.length, "Package archive must own all post-archive checks");
     stage("project archive, symbols and export");
     const archive = decode(
@@ -266,11 +335,13 @@ export function deliver(r, target, profile, dir, stage) {
     stage("export signed IPA");
     asc("xcode", "export", "--archive-path", archive, "--ipa-path", ipa, ...exportFlags, ...flags);
   }
-  stage("verify IPA identity");
-  verifyIPA(repo, base, ipa, config, r);
-  clean(repo, r.commit);
-  stage("upload and wait for Apple processing");
-  asc("builds", "upload", ...app, "--ipa", ipa, "--wait");
+  if (!wrapper) {
+    stage("verify IPA identity");
+    verifyIPA(repo, base, ipa, config, r);
+    clean(repo, r.commit);
+    stage("upload and wait for Apple processing");
+    asc("builds", "upload", ...app, "--ipa", ipa, "--wait");
+  }
   stage("verify Apple processing");
   const buildId = verifyBuild(
     api(
@@ -300,7 +371,14 @@ export function deliver(r, target, profile, dir, stage) {
     if (!member()) asc("builds", "add-groups", "--build-id", buildId, "--group", group);
     requireThat(member(), "Internal group membership unconfirmed");
   }
-  return { ipa, buildId, group, hooks, symbols: config.symbols?.project };
+  return {
+    ipa,
+    buildId,
+    group,
+    hooks,
+    symbols: config.symbols?.project,
+    ...(wrapper && { checkout, releaseCommit, ...checks }),
+  };
 }
 
 export function verifyIPA(repo, base, ipa, config, r) {
